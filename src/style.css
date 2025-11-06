@@ -1,0 +1,216 @@
+/* 字体导入 */
+@font-face {
+    font-family: 'CustomFont';
+    /* 自定义字体名称，可以修改为您想要的名称 */
+    src: url('./assets/fonts/font.ttf') format('truetype');
+    /* 替换 your-font.ttf 为您的字体文件名 */
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+    /* 优化字体加载性能 */
+}
+
+@font-face {
+    font-family: 'CustomFont2';
+    src: url('./assets/fonts/font2.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+
+}
+
+@font-face {
+    font-family: 'CustomFont3';
+    src: url('./assets/fonts/PangMenZhengDao.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* 全局样式 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Microsoft YaHei', Arial, sans-serif;
+    /* 将 CustomFont 添加到字体栈最前面 */
+    background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+}
+
+
+
+#app {
+    height: 100vh;
+    width: 100vw;
+}
+
+/* 通用样式 */
+.glow-text {
+    text-shadow: 0 0 10px rgba(64, 224, 255, 0.8);
+}
+
+.glow-border {
+    border: 1px solid rgba(64, 224, 255, 0.3);
+    box-shadow: 0 0 20px rgba(64, 224, 255, 0.2);
+}
+
+.card {
+    background: rgba(20, 30, 50, 0.8);
+    border-radius: 8px;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(64, 224, 255, 0.2);
+}
+
+/* 动画效果 */
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.animate-pulse {
+    animation: pulse 2s infinite;
+}
+
+.animate-slide-in {
+    animation: slideIn 0.6s ease-out;
+}
+
+/* 滚动条样式 */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(64, 224, 255, 0.6);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(64, 224, 255, 0.8);
+}
+
+/* 数据更新动画 */
+@keyframes dataUpdate {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.data-update {
+    animation: dataUpdate 0.6s ease-in-out;
+}
+
+/* 呼吸灯效果 */
+@keyframes breathe {
+
+    0%,
+    100% {
+        opacity: 0.6;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.breathe {
+    animation: breathe 2s infinite;
+}
+
+/* 数字滚动效果 */
+@keyframes numberRoll {
+    from {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.number-roll {
+    animation: numberRoll 0.8s ease-out;
+}
+
+/* 加载动画 */
+@keyframes loading {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.loading {
+    animation: loading 1s linear infinite;
+}
+
+/* 渐变边框动画 */
+@keyframes borderGlow {
+
+    0%,
+    100% {
+        border-color: rgba(64, 224, 255, 0.3);
+    }
+
+    50% {
+        border-color: rgba(64, 224, 255, 0.8);
+    }
+}
+
+.border-glow {
+    animation: borderGlow 2s infinite;
+}
+
+/* 图片渲染优化 - 保持图片清晰不失真 */
+img {
+    image-rendering: -webkit-optimize-contrast;
+    /* WebKit 浏览器：提高清晰度 */
+    image-rendering: crisp-edges;
+    /* 标准属性：保持边缘清晰，适合像素图 */
+    -ms-interpolation-mode: nearest-neighbor;
+    /* IE 浏览器兼容 */
+}

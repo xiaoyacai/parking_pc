@@ -5,25 +5,9 @@
         <div ref="chartRef" class="chart-container"></div>
       </div>
       <div class="chart-right">
-        <div class="legend-item">
-          <span class="legend-label">1小时以内</span>
-          <div class="legend-color within-1h"></div>
-        </div>
-        <div class="legend-item">
-          <span class="legend-label">1-3小时</span>
-          <div class="legend-color one-to-three"></div>
-        </div>
-        <div class="legend-item">
-          <span class="legend-label">3-6小时</span>
-          <div class="legend-color three-to-six"></div>
-        </div>
-        <div class="legend-item">
-          <span class="legend-label">6-12小时</span>
-          <div class="legend-color six-to-twelve"></div>
-        </div>
-        <div class="legend-item">
-          <span class="legend-label">12小时以上</span>
-          <div class="legend-color over-twelve"></div>
+        <div class="legend-item" v-for="item in legendItems" :key="item.name">
+          <span class="legend-label">{{ item.name }}</span>
+          <div class="legend-color" :style="{ backgroundColor: item.color }"></div>
         </div>
       </div>
     </div>
@@ -31,38 +15,99 @@
 </template>
 
 <script>
-import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
-import * as echarts from "echarts";
+import { ref, onMounted, onBeforeUnmount, nextTick, watch, computed } from 'vue';
+import * as echarts from 'echarts';
 
 export default {
-  name: "ParkingBehaviorChart",
-  setup() {
+  name: 'ParkingBehaviorChart',
+  props: {
+    segments: {
+      type: Array,
+      default: () => [
+        { label: '0-30分钟', value: 15, color: '#3b82f6' },
+        { label: '31-60分钟', value: 25, color: '#06b6d4' },
+        { label: '61-120分钟', value: 35, color: '#10b981' },
+        { label: '120+分钟', value: 25, color: '#f97316' },
+      ],
+    },
+  },
+  setup(props) {
     const chartRef = ref(null);
     let chart = null;
 
+    const defaultSegments = [
+      { label: '0-30分钟', value: 15, color: '#3b82f6' },
+      { label: '31-60分钟', value: 25, color: '#06b6d4' },
+      { label: '61-120分钟', value: 35, color: '#10b981' },
+      { label: '120+分钟', value: 25, color: '#f97316' },
+    ];
+
+    const toNumber = value => {
+      if (value === undefined || value === null || value === '') return 0;
+      if (typeof value === 'number') {
+        return Number.isFinite(value) ? value : 0;
+      }
+      if (typeof value === 'string') {
+        const cleaned = value.replace(/[^\d.\-]/g, '');
+        if (!cleaned) return 0;
+        const numeric = Number(cleaned);
+        return Number.isFinite(numeric) ? numeric : 0;
+      }
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : 0;
+    };
+
+    const normalizeSegments = segments => {
+      const source = Array.isArray(segments) && segments.length > 0 ? segments : defaultSegments;
+      return source.map((item, index) => {
+        const base = defaultSegments[index] || defaultSegments[0];
+        const label = item.label ?? item.name ?? item.title ?? base?.label ?? `分类${index + 1}`;
+        const rawValue =
+          item.value ?? item.count ?? item.number ?? item.total ?? item.percentage ?? 0;
+        const numericValue = toNumber(rawValue);
+        const color =
+          item.color ?? base?.color ?? defaultSegments[index % defaultSegments.length].color;
+        return {
+          value: numericValue,
+          name: label,
+          itemStyle: {
+            color,
+          },
+        };
+      });
+    };
+
+    const chartSegments = ref(normalizeSegments(props.segments));
+    const legendItems = computed(() =>
+      chartSegments.value.map(segment => ({
+        name: segment.name,
+        color: segment.itemStyle?.color ?? '#ffffff',
+      }))
+    );
+
     const chartOption = {
-      backgroundColor: "transparent",
+      backgroundColor: 'transparent',
       tooltip: {
-        trigger: "item",
-        backgroundColor: "rgba(0, 0, 0, 0.8)",
-        borderColor: "rgba(64, 224, 255, 0.5)",
+        trigger: 'item',
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        borderColor: 'rgba(64, 224, 255, 0.5)',
         borderWidth: 1,
         textStyle: {
-          color: "#fff",
+          color: '#fff',
         },
         formatter: function (params) {
           return (
             '<div style="font-size: 16px; font-weight: bold; margin-bottom: 5px;">' +
             params.seriesName +
-            "</div>" +
+            '</div>' +
             '<div style="font-size: 14px;">' +
             params.name +
-            ": " +
+            ': ' +
             params.value +
-            " (" +
+            ' (' +
             params.percent +
-            "%)" +
-            "</div>"
+            '%)' +
+            '</div>'
           );
         },
         position: function (point, params, dom, rect, size) {
@@ -72,68 +117,93 @@ export default {
       },
       series: [
         {
-          name: "停车时长分布",
-          type: "pie",
-          radius: "60%",
-          center: ["50%", "50%"],
+          name: '停车时长分布',
+          type: 'pie',
+          radius: '60%',
+          center: ['50%', '50%'],
           avoidLabelOverlap: false,
+          minShowLabelAngle: 0,
           itemStyle: {
             borderRadius: 8,
             borderWidth: 0,
           },
+          labelLayout: params => {
+            return {
+              moveOverlap: 'shiftY',
+              hideOverlap: false,
+              dy: params.dataIndex === 0 ? -6 : 0,
+            };
+          },
           label: {
             show: true,
-            position: "outside",
-            color: "#fff",
+            position: 'outside',
+            color: '#fff',
             formatter: function (params) {
               const name = params.name;
-              const percent = params.percent + "%";
-              return name + "\n" + percent;
+              const percent = params.percent + '%';
+              return name + '\n' + percent;
             },
             fontSize: 12,
             lineHeight: 16,
-            align: "left",
+            align: 'left',
           },
           emphasis: {
             label: {
               show: true,
-              fontSize: "14",
-              fontWeight: "bold",
+              fontSize: '14',
+              fontWeight: 'bold',
             },
             itemStyle: {
               shadowBlur: 10,
               shadowOffsetX: 0,
-              shadowColor: "rgba(64, 224, 255, 0.5)",
+              shadowColor: 'rgba(64, 224, 255, 0.5)',
             },
           },
           labelLine: {
             show: true,
-            length: 10,
-            length2: 8,
+            length: 14,
+            length2: 12,
             lineStyle: {
-              color: "#fff",
+              color: '#fff',
               width: 1,
             },
           },
-          data: [
-            { value: 10, name: "1小时以内", itemStyle: { color: "#3b82f6" } },
-            { value: 20, name: "1-3小时", itemStyle: { color: "#06b6d4" } },
-            { value: 30, name: "3-6小时", itemStyle: { color: "#10b981" } },
-            { value: 25, name: "6-12小时", itemStyle: { color: "#f59e0b" } },
-            {
-              value: 15,
-              name: "12小时以上",
-              itemStyle: { color: "#ef4444" },
-            },
-          ],
+          data: chartSegments.value,
         },
       ],
     };
 
+    const updateChartSegments = segments => {
+      chartSegments.value = normalizeSegments(segments);
+      if (chart) {
+        chart.setOption({
+          series: [
+            {
+              data: chartSegments.value,
+            },
+          ],
+        });
+      }
+    };
+
+    watch(
+      () => props.segments,
+      newSegments => {
+        updateChartSegments(newSegments);
+      },
+      { deep: true, immediate: true }
+    );
+
     const initChart = () => {
       if (!chartRef.value) return;
       chart = echarts.init(chartRef.value);
-      chart.setOption(chartOption);
+      chart.setOption({
+        ...chartOption,
+        series: chartOption.series.map(series => ({
+          ...series,
+          data: chartSegments.value,
+        })),
+      });
     };
 
     const handleResize = () => {
@@ -146,7 +216,7 @@ export default {
       nextTick(() => {
         initChart();
       });
-      window.addEventListener("resize", handleResize);
+      window.addEventListener('resize', handleResize);
     });
 
     onBeforeUnmount(() => {
@@ -154,11 +224,12 @@ export default {
         chart.dispose();
         chart = null;
       }
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener('resize', handleResize);
     });
 
     return {
       chartRef,
+      legendItems,
     };
   },
 };

@@ -38,58 +38,76 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
-import * as echarts from "echarts";
-import redius1 from "../assets/images/1.png";
-import redius2 from "../assets/images/2.png";
-import redius3 from "../assets/images/3.png";
-import redius4 from "../assets/images/4.png";
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import * as echarts from 'echarts';
+import redius1 from '../assets/images/1.png';
+import redius2 from '../assets/images/2.png';
+import redius3 from '../assets/images/3.png';
+import redius4 from '../assets/images/4.png';
+import { getRealtime } from '../api/bigscreen';
+import SSEClient from '../utils/useSSE';
 export default {
-  name: "BottomPanel",
+  name: 'BottomPanel',
   setup() {
+    const token = localStorage.getItem('auth_token') || '';
+
     const chartRef = ref(null);
     let chartInstance = null;
-    const lastUpdated = ref("");
-    const xAxisLabels = ref([
-      "15:00",
-      "18:00",
-      "21:00",
-      "00:00",
-      "03:00",
-      "06:00",
-      "09:00",
-      "12:00",
-      "14:00",
-    ]);
+    const lastUpdated = ref('');
     const parkingLotsRedius = ref([
-      { type: "residential", icon: redius1, value: 73 },
-      { type: "commercial", icon: redius2, value: 9 },
-      { type: "roadside", icon: redius3, value: 5 },
-      { type: "unit", icon: redius4, value: 4 },
+      { type: 'residential', icon: redius1, value: 73 },
+      { type: 'commercial', icon: redius2, value: 9 },
+      { type: 'roadside', icon: redius3, value: 5 },
+      { type: 'unit', icon: redius4, value: 4 },
     ]);
-    // 模拟24小时数据
     const chartData = ref([]);
 
-    const generateChartData = () => {
-      const data = [];
-      for (let i = 0; i < 24; i++) {
-        const hour = (15 + i) % 24;
-        const entering = Math.floor(Math.random() * 50) + 10;
-        const exiting = Math.floor(Math.random() * 45) + 5;
-        data.push({ hour, entering, exiting });
-      }
-      chartData.value = data;
-    };
+    let sseClient = null;
+    if (token) {
+      sseClient = new SSEClient({
+        token,
+        clientId: 'admin',
+        onMessage: data => {
+          console.log('SSE 数据:', data);
+        },
+        onOpen: () => console.log('SSE 连接成功'),
+        onError: err => console.error('SSE 错误:', err),
+      });
+      sseClient.connect();
+
+      const pushTestData = async (
+        payload = {
+          deviceId: 'debug-device',
+          longitude: '120.000',
+          latitude: '30.000',
+          status: '1',
+          timestamp: new Date().toISOString(),
+        }
+      ) => {
+        try {
+          const result = await sseClient.push(payload);
+          console.log('pushTestData 响应:', result);
+        } catch (error) {
+          console.error('pushTestData 失败:', error);
+        }
+      };
+
+      pushTestData();
+      window.__pushParkingTest__ = pushTestData;
+      console.log('已注入 window.__pushParkingTest__ 供手动调试');
+    } else {
+      console.warn('未获取到 token，跳过 SSE 连接');
+    }
 
     const updateLastUpdated = () => {
       const now = new Date();
-      lastUpdated.value = now.toLocaleString("zh-CN", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
+      lastUpdated.value = now.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
       });
     };
 
@@ -105,76 +123,77 @@ export default {
     const updateChart = () => {
       if (!chartInstance || chartData.value.length === 0) return;
 
-      const enteringData = chartData.value.map((item) => item.entering);
-      const exitingData = chartData.value.map((item) => item.exiting);
-      const hours = chartData.value.map((item) => {
-        const hour = item.hour.toString().padStart(2, "0");
-        return `${hour}:00`;
-      });
+      const enteringData = chartData.value.map(item => item.entering);
+      const exitingData = chartData.value.map(item => item.exiting);
+      const hours = chartData.value.map(item => item.label);
+      const maxVal = Math.max(...enteringData, ...exitingData, 0);
+      const yAxisMax = maxVal === 0 ? 10 : Math.ceil((maxVal * 1.2) / 10) * 10;
 
       const option = {
-        backgroundColor: "transparent",
+        backgroundColor: 'transparent',
         grid: {
-          left: "3%",
-          right: "4%",
-          bottom: "15%",
-          top: "5%",
+          left: '3%',
+          right: '4%',
+          bottom: '15%',
+          top: '5%',
           containLabel: false,
         },
         xAxis: {
-          type: "category",
+          type: 'category',
           boundaryGap: false,
           data: hours,
           axisLine: {
             lineStyle: {
-              color: "rgba(255, 255, 255, 0.3)",
+              color: 'rgba(255, 255, 255, 0.3)',
             },
           },
           axisLabel: {
-            color: "#ccc",
+            color: '#ccc',
             fontSize: 12,
-            interval: Math.floor(hours.length / 8), // 显示部分标签
+            interval: 0,
+            hideOverlap: true,
+            formatter: value => value,
           },
           splitLine: {
             show: false,
           },
         },
         yAxis: {
-          type: "value",
-          max: 60,
+          type: 'value',
+          max: yAxisMax,
           splitNumber: 4,
           axisLine: {
             show: false,
           },
           axisLabel: {
-            color: "#ccc",
+            color: '#ccc',
             fontSize: 12,
           },
           splitLine: {
             lineStyle: {
-              color: "rgba(255, 255, 255, 0.1)",
-              type: "dashed",
+              color: 'rgba(255, 255, 255, 0.1)',
+              type: 'dashed',
             },
           },
         },
         series: [
           {
-            name: "进场车辆",
-            type: "line",
+            name: '进场车辆',
+            type: 'line',
             smooth: true,
-            symbol: "none",
+            symbol: 'none',
             lineStyle: {
               width: 2,
-              color: "#40e0ff",
+              color: '#40e0ff',
             },
             itemStyle: {
-              color: "#40e0ff",
-              borderColor: "#fff",
+              color: '#40e0ff',
+              borderColor: '#fff',
               borderWidth: 1,
             },
             areaStyle: {
               color: {
-                type: "linear",
+                type: 'linear',
                 x: 0,
                 y: 0,
                 x2: 0,
@@ -182,37 +201,37 @@ export default {
                 colorStops: [
                   {
                     offset: 0,
-                    color: "rgba(64, 224, 255, 0.3)",
+                    color: 'rgba(64, 224, 255, 0.3)',
                   },
                   {
                     offset: 1,
-                    color: "rgba(64, 224, 255, 0.05)",
+                    color: 'rgba(64, 224, 255, 0.05)',
                   },
                 ],
               },
             },
             data: enteringData,
             emphasis: {
-              focus: "series",
+              focus: 'series',
             },
           },
           {
-            name: "出场车辆",
-            type: "line",
+            name: '出场车辆',
+            type: 'line',
             smooth: true,
-            symbol: "none",
+            symbol: 'none',
             lineStyle: {
               width: 2,
-              color: "#00ff88",
+              color: '#00ff88',
             },
             itemStyle: {
-              color: "#00ff88",
-              borderColor: "#fff",
+              color: '#00ff88',
+              borderColor: '#fff',
               borderWidth: 1,
             },
             areaStyle: {
               color: {
-                type: "linear",
+                type: 'linear',
                 x: 0,
                 y: 0,
                 x2: 0,
@@ -220,33 +239,33 @@ export default {
                 colorStops: [
                   {
                     offset: 0,
-                    color: "rgba(0, 255, 136, 0.3)",
+                    color: 'rgba(0, 255, 136, 0.3)',
                   },
                   {
                     offset: 1,
-                    color: "rgba(0, 255, 136, 0.05)",
+                    color: 'rgba(0, 255, 136, 0.05)',
                   },
                 ],
               },
             },
             data: exitingData,
             emphasis: {
-              focus: "series",
+              focus: 'series',
             },
           },
         ],
         tooltip: {
-          trigger: "axis",
-          backgroundColor: "rgba(0, 0, 0, 0.8)",
-          borderColor: "rgba(64, 224, 255, 0.5)",
+          trigger: 'axis',
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          borderColor: 'rgba(64, 224, 255, 0.5)',
           borderWidth: 1,
           textStyle: {
-            color: "#fff",
+            color: '#fff',
           },
           axisPointer: {
-            type: "cross",
+            type: 'cross',
             lineStyle: {
-              color: "rgba(64, 224, 255, 0.5)",
+              color: 'rgba(64, 224, 255, 0.5)',
             },
           },
         },
@@ -255,7 +274,7 @@ export default {
         },
         animation: true,
         animationDuration: 1000,
-        animationEasing: "cubicOut",
+        animationEasing: 'cubicOut',
       };
 
       chartInstance.setOption(option);
@@ -270,26 +289,122 @@ export default {
 
     let updateTimer = null;
 
+    const formatTimeLabel = (value, index) => {
+      if (typeof value === 'number') {
+        return `${value.toString().padStart(2, '0')}:00`;
+      }
+      if (typeof value === 'string' && value.trim() !== '') {
+        return value;
+      }
+      const hour = index.toString().padStart(2, '0');
+      return `${hour}:00`;
+    };
+
+    const normalizeRealtimeData = source => {
+      const result = [];
+      if (!source) return result;
+
+      const resolveArray = arr => {
+        arr.forEach((item, index) => {
+          const entering =
+            item.entering ?? item.enterCount ?? item.enter ?? item.inCount ?? item.in ?? 0;
+          const exiting =
+            item.exiting ?? item.exitCount ?? item.exit ?? item.outCount ?? item.out ?? 0;
+          const time = item.time ?? item.hour ?? item.timestamp ?? item.timeLabel ?? item.timeStr;
+          result.push({
+            label: formatTimeLabel(time, index),
+            entering: Number(entering) || 0,
+            exiting: Number(exiting) || 0,
+          });
+        });
+      };
+
+      if (Array.isArray(source)) {
+        resolveArray(source);
+      } else if (Array.isArray(source.records)) {
+        resolveArray(source.records);
+      } else if (Array.isArray(source.list)) {
+        resolveArray(source.list);
+      } else {
+        const enteringArray = Array.isArray(source.entering)
+          ? source.entering
+          : Array.isArray(source.enter)
+          ? source.enter
+          : Array.isArray(source.inCount)
+          ? source.inCount
+          : null;
+        const exitingArray = Array.isArray(source.exiting)
+          ? source.exiting
+          : Array.isArray(source.exit)
+          ? source.exit
+          : Array.isArray(source.outCount)
+          ? source.outCount
+          : null;
+        const timeArray = Array.isArray(source.times)
+          ? source.times
+          : Array.isArray(source.hours)
+          ? source.hours
+          : Array.isArray(source.time)
+          ? source.time
+          : null;
+
+        if (enteringArray && exitingArray) {
+          const length = Math.min(
+            enteringArray.length,
+            exitingArray.length,
+            timeArray ? timeArray.length : Infinity
+          );
+          for (let i = 0; i < length; i++) {
+            result.push({
+              label: formatTimeLabel(timeArray ? timeArray[i] : i, i),
+              entering: Number(enteringArray[i]) || 0,
+              exiting: Number(exitingArray[i]) || 0,
+            });
+          }
+        }
+      }
+
+      return result;
+    };
+
+    const fetchRealtimeData = async () => {
+      try {
+        const res = await getRealtime();
+        console.log('getRealtime 响应:', res);
+        if (res && res.code === 200) {
+          const normalized = normalizeRealtimeData(res.data);
+          if (normalized.length > 0) {
+            chartData.value = normalized;
+            updateLastUpdated();
+          } else {
+            console.warn('实时进出数据为空:', res);
+          }
+        } else {
+          console.warn('实时进出数据接口返回异常:', res);
+        }
+      } catch (error) {
+        console.error('获取实时进出数据失败:', error);
+      }
+    };
+
     onMounted(() => {
-      generateChartData();
-      updateLastUpdated();
       nextTick(() => {
         initChart();
       });
+      fetchRealtimeData();
+      updateTimer = setInterval(fetchRealtimeData, 30000);
 
-      // 每30秒更新一次数据
-      updateTimer = setInterval(() => {
-        generateChartData();
-        updateLastUpdated();
-      }, 30000);
-
-      window.addEventListener("resize", handleResize);
+      window.addEventListener('resize', handleResize);
     });
 
     // 监听数据变化，更新图表
-    watch(chartData, () => {
-      updateChart();
-    });
+    watch(
+      chartData,
+      () => {
+        updateChart();
+      },
+      { deep: true }
+    );
 
     onUnmounted(() => {
       if (updateTimer) {
@@ -298,13 +413,16 @@ export default {
       if (chartInstance) {
         chartInstance.dispose();
       }
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener('resize', handleResize);
+      sseClient?.close();
+      if (window.__pushParkingTest__) {
+        delete window.__pushParkingTest__;
+      }
     });
 
     return {
       chartRef,
       lastUpdated,
-      xAxisLabels,
       parkingLotsRedius,
     };
   },
@@ -314,7 +432,7 @@ export default {
 <style scoped>
 .bottom-panel {
   width: 100%;
-  height: 25vh; /* 占页面高度的20% */
+  height: 23vh; /* 占页面高度的20% */
   min-height: 200px;
   flex-shrink: 0;
   background: #0491fc2d;
@@ -326,7 +444,7 @@ export default {
 }
 .bottom-panel-left {
   position: absolute;
-  top: -20%;
+  top: -28%;
   right: 0;
   width: fit-content;
   display: flex;
@@ -358,8 +476,7 @@ export default {
   text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
     /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
     /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe,
-    /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
+    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
     /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
 }
 .title-left {

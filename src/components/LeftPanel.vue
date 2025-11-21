@@ -2,7 +2,7 @@
   <div class="left-panel">
     <!-- <img src="../assets/images/border.png" alt="title-left" class="border_img" /> -->
     <!-- 街道停车数据统计 -->
-    <div class="title-wrapper">
+    <div class="title-top">
       <h3 class="section-title">街道停车数据统计</h3>
       <img src="../assets/images/line.png" alt="title-left" class="title-left" />
     </div>
@@ -34,12 +34,12 @@
     <div class="stat-card">
       <div class="stat-header">
         <div class="section-title">公共泊车位总数</div>
-        <div class="stat-value">{{ parkingLots.total }}</div>
+        <div class="stat-value">{{ parkingSpaces.total }}</div>
       </div>
 
       <div class="stat-breakdown">
         <img
-          v-for="item in parkingLotsRedius"
+          v-for="item in parkingSpacesRedius"
           :key="item.type"
           :src="item.icon"
           alt="park"
@@ -62,7 +62,7 @@
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
 
-      <div class="stat-breakdown">
+      <div class="stat-breakdown gap">
         <img
           v-for="item in parkingLotsRedius"
           :key="item.type"
@@ -116,78 +116,297 @@
 </template>
 
 <script>
-import { ref } from "vue";
-import park2 from "../assets/images/park2.png";
-import park3 from "../assets/images/park3.png";
-import park4 from "../assets/images/park4.png";
-import park5 from "../assets/images/park5.png";
-import park6 from "../assets/images/park6.png";
-import park7 from "../assets/images/park7.png";
-import park8 from "../assets/images/park8.png";
-import park1 from "../assets/images/park1.png";
-import park9 from "../assets/images/park9.png";
-import park10 from "../assets/images/park10.png";
-import park11 from "../assets/images/park11.png";
-import redius1 from "../assets/images/1.png";
-import redius2 from "../assets/images/2.png";
-import redius3 from "../assets/images/3.png";
-import redius4 from "../assets/images/4.png";
+import { ref, onMounted } from 'vue';
+import park2 from '../assets/images/park2.png';
+import park3 from '../assets/images/park3.png';
+import park4 from '../assets/images/park4.png';
+import park5 from '../assets/images/park5.png';
+import park6 from '../assets/images/park6.png';
+import park7 from '../assets/images/park7.png';
+import park8 from '../assets/images/park8.png';
+import park1 from '../assets/images/park1.png';
+import park9 from '../assets/images/park9.png';
+import park10 from '../assets/images/park10.png';
+import park11 from '../assets/images/park11.png';
+import redius1 from '../assets/images/1.png';
+import redius2 from '../assets/images/2.png';
+import redius3 from '../assets/images/3.png';
+import redius4 from '../assets/images/4.png';
+import { getDashboardData, getSpaceSummary, getDeviceSummary } from '../api/bigscreen';
 export default {
-  name: "LeftPanel",
+  name: 'LeftPanel',
   setup() {
     const parkingLots = ref({
-      total: 91,
+      total: 0,
       breakdown: [
-        { type: "residential", icon: park2, label: "小区停车场", value: 73 },
-        { type: "commercial", icon: park3, label: "商业停车场", value: 9 },
-        { type: "roadside", icon: park4, label: "道路停车场", value: 5 },
-        { type: "unit", icon: park5, label: "单位停车场", value: 4 },
+        { type: 'residential', icon: park2, label: '小区停车场', value: 0 },
+        { type: 'commercial', icon: park3, label: '商业停车场', value: 0 },
+        { type: 'roadside', icon: park4, label: '道路停车场', value: 0 },
+        { type: 'unit', icon: park5, label: '单位停车场', value: 0 },
       ],
     });
     const parkingLotsRedius = ref([
-      { type: "residential", icon: redius1, value: 73 },
-      { type: "commercial", icon: redius2, value: 9 },
-      { type: "roadside", icon: redius3, value: 5 },
-      { type: "unit", icon: redius4, value: 4 },
+      { type: 'residential', icon: redius1, value: 0 },
+      { type: 'commercial', icon: redius2, value: 0 },
+      { type: 'roadside', icon: redius3, value: 0 },
+      { type: 'unit', icon: redius4, value: 0 },
+    ]);
+    const parkingSpacesRedius = ref([
+      { type: 'residential', icon: redius1, value: 0 },
+      { type: 'commercial', icon: redius2, value: 0 },
+      { type: 'roadside', icon: redius3, value: 0 },
+      { type: 'unit', icon: redius4, value: 0 },
     ]);
     const parkingSpaces = ref({
-      total: "19,579",
+      total: 0,
       breakdown: [
-        {
-          type: "residential",
-          icon: park1,
-          label: "小区泊车位",
-          value: "16,642",
-        },
-        {
-          type: "commercial",
-          icon: park6,
-          label: "商业泊车位",
-          value: "1,929",
-        },
-        { type: "roadside", icon: park7, label: "道路泊车位", value: "558" },
-        { type: "unit", icon: park8, label: "单位泊车位", value: "450" },
+        { type: 'residential', icon: park1, label: '小区泊车位', value: 0 },
+        { type: 'commercial', icon: park6, label: '商业泊车位', value: 0 },
+        { type: 'roadside', icon: park7, label: '道路泊车位', value: 0 },
+        { type: 'unit', icon: park8, label: '单位泊车位', value: 0 },
       ],
     });
 
     const devices = ref({
-      total: 730,
+      total: 0,
       breakdown: [
-        { type: "gates", icon: park9, label: "车辆道闸", value: 96 },
-        { type: "cameras", icon: park10, label: "视频监控", value: 488 },
-        { type: "sensors", icon: park11, label: "地磁传感器", value: 146 },
+        { type: 'gates', icon: park9, label: '车辆道闸', value: 0 },
+        { type: 'cameras', icon: park10, label: '视频监控', value: 0 },
+        { type: 'sensors', icon: park11, label: '地磁传感器', value: 0 },
       ],
     });
 
+    const parseApiResponse = raw => {
+      if (raw == null) return null;
+      if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        let candidate = trimmed;
+        let separatorIndex = trimmed.indexOf('}{');
+        if (separatorIndex === -1) {
+          separatorIndex = trimmed.indexOf('}\n{');
+        }
+        if (separatorIndex !== -1) {
+          candidate = trimmed.slice(0, separatorIndex + 1);
+        }
+        try {
+          return JSON.parse(candidate);
+        } catch (error) {
+          console.warn('接口响应解析失败:', error, candidate);
+          return null;
+        }
+      }
+      return raw;
+    };
+
+    const normalizeKey = value =>
+      value
+        ?.toString()
+        .replace(/\s+/g, '')
+        .replace(/停车场|泊车位|停车位|场|数|数量|总数/g, '')
+        .toLowerCase() ?? '';
+
+    const updateBreakdownValues = (list, breakdownMap, radiusList, aliasMap) => {
+      if (!Array.isArray(list)) return;
+      const normalizedMap = {};
+      Object.entries(breakdownMap || {}).forEach(([key, val]) => {
+        if (key == null) return;
+        const mappedKey = aliasMap?.[key] ?? aliasMap?.[normalizeKey(key)] ?? key;
+        const normalized = normalizeKey(mappedKey);
+        normalizedMap[normalized] = Number(val) || 0;
+      });
+
+      list.forEach(item => {
+        const candidates = [
+          item.label,
+          item.type,
+          item.label?.replace(/停车场|泊车位|停车位/g, ''),
+        ];
+        let value = 0;
+        for (const candidate of candidates) {
+          const normalized = normalizeKey(candidate);
+          if (Object.prototype.hasOwnProperty.call(normalizedMap, normalized)) {
+            value = normalizedMap[normalized];
+            break;
+          }
+        }
+        item.value = value;
+        if (radiusList) {
+          const target = radiusList.find(r => r.type === item.type);
+          if (target) {
+            target.value = value;
+          }
+        }
+      });
+    };
+
+    const extractSummary = data => {
+      if (!data || typeof data !== 'object') {
+        return { total: 0, breakdown: {} };
+      }
+
+      const convertArrayToMap = array => {
+        const map = {};
+        array.forEach(entry => {
+          if (!entry) return;
+          const key =
+            entry.label ?? entry.name ?? entry.title ?? entry.type ?? entry.category ?? entry.key;
+          if (key == null) return;
+          const value =
+            entry.value ??
+            entry.count ??
+            entry.number ??
+            entry.total ??
+            entry.amount ??
+            entry.quantity ??
+            0;
+          map[key] = value;
+        });
+        return map;
+      };
+
+      let total = 0;
+      let breakdown = {};
+
+      if (typeof data.total !== 'undefined') {
+        total = Number(data.total) || 0;
+      }
+
+      if (data.breakdown && typeof data.breakdown === 'object') {
+        breakdown = Array.isArray(data.breakdown)
+          ? convertArrayToMap(data.breakdown)
+          : data.breakdown;
+      } else if (data.byType && typeof data.byType === 'object') {
+        breakdown = data.byType;
+      } else if (Array.isArray(data.records)) {
+        breakdown = convertArrayToMap(data.records);
+      } else if (Array.isArray(data.list)) {
+        breakdown = convertArrayToMap(data.list);
+      } else if (Array.isArray(data.items)) {
+        breakdown = convertArrayToMap(data.items);
+      } else if (Array.isArray(data)) {
+        breakdown = convertArrayToMap(data);
+      } else {
+        breakdown = { ...data };
+        delete breakdown.total;
+      }
+
+      if (!total) {
+        total = Object.values(breakdown).reduce((sum, val) => sum + (Number(val) || 0), 0);
+      }
+
+      return { total, breakdown };
+    };
+
+    const applyParkingLotsSummary = data => {
+      if (!data) return;
+      const source = data.overview
+        ? { total: data.overview.lotTotal, breakdown: data.overview.lotByType }
+        : data;
+      const { total, breakdown } = extractSummary(source);
+      parkingLots.value.total = total;
+      updateBreakdownValues(parkingLots.value.breakdown, breakdown, parkingLotsRedius.value);
+    };
+
+    const applyParkingSpacesSummary = data => {
+      if (!data) return;
+      const { total, breakdown } = extractSummary(data);
+      parkingSpaces.value.total = total;
+      updateBreakdownValues(parkingSpaces.value.breakdown, breakdown, parkingSpacesRedius.value);
+    };
+
+    const applyDeviceSummary = data => {
+      if (!data) return;
+      const { total, breakdown } = extractSummary(data);
+      devices.value.total = total;
+
+      const deviceAliasMap = {
+        gate: 'gates',
+        gates: 'gates',
+        道闸: 'gates',
+        gatecount: 'gates',
+        'vehicle gate': 'gates',
+        monitor: 'cameras',
+        monitors: 'cameras',
+        camera: 'cameras',
+        cameras: 'cameras',
+        monitorcount: 'cameras',
+        视频监控: 'cameras',
+        geomagnetism: 'sensors',
+        geomagnetic: 'sensors',
+        sensors: 'sensors',
+        sensor: 'sensors',
+        地磁: 'sensors',
+        地磁传感器: 'sensors',
+      };
+
+      const normalizedBreakdown = {};
+      Object.entries(breakdown || {}).forEach(([key, value]) => {
+        const canonical = deviceAliasMap[key] ?? deviceAliasMap[normalizeKey(key)] ?? key;
+        normalizedBreakdown[canonical] = value;
+      });
+
+      const mapForComponents = {
+        gates: normalizedBreakdown.gates ?? normalizedBreakdown.gate ?? 0,
+        cameras:
+          normalizedBreakdown.cameras ??
+          normalizedBreakdown.camera ??
+          normalizedBreakdown.monitor ??
+          normalizedBreakdown.monitors ??
+          0,
+        sensors:
+          normalizedBreakdown.sensors ??
+          normalizedBreakdown.geomagnetism ??
+          normalizedBreakdown.geomagnetic ??
+          0,
+      };
+
+      updateBreakdownValues(devices.value.breakdown, mapForComponents);
+    };
+
     const videos = ref([
-      { id: 1, title: "东西灵通道" },
-      { id: 2, title: "快鱼安踏车位" },
+      { id: 1, title: '东西灵通道' },
+      { id: 2, title: '快鱼安踏车位' },
     ]);
+
+    onMounted(async () => {
+      try {
+        const [dashboardRaw, spaceRaw, deviceRaw] = await Promise.all([
+          getDashboardData(),
+          getSpaceSummary(),
+          getDeviceSummary(),
+        ]);
+
+        const dashboardRes = parseApiResponse(dashboardRaw);
+        if (dashboardRes && dashboardRes.code === 200 && dashboardRes.data) {
+          applyParkingLotsSummary(dashboardRes.data);
+        } else if (dashboardRes) {
+          console.warn('街道停车数据格式异常:', dashboardRes);
+        }
+
+        const spaceRes = parseApiResponse(spaceRaw);
+        if (spaceRes && spaceRes.code === 200 && spaceRes.data) {
+          applyParkingSpacesSummary(spaceRes.data);
+        } else if (spaceRes) {
+          console.warn('公共泊车位数据格式异常:', spaceRes);
+        }
+
+        const deviceRes = parseApiResponse(deviceRaw);
+        if (deviceRes && deviceRes.code === 200 && deviceRes.data) {
+          applyDeviceSummary(deviceRes.data);
+        } else if (deviceRes) {
+          console.warn('设备总览数据格式异常:', deviceRes);
+        }
+      } catch (error) {
+        console.error('获取大屏数据失败:', error);
+      }
+    });
 
     return {
       parkingLots,
       parkingLotsRedius,
       parkingSpaces,
+      parkingSpacesRedius,
       devices,
       videos,
     };
@@ -211,6 +430,12 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.title-top {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  flex-shrink: 0; /* 标题区域不收缩 */
 }
 .title-wrapper {
   position: relative;
@@ -249,11 +474,12 @@ export default {
   text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
     /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
     /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe,
-    /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
+    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
     /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
 }
-
+.gap {
+  gap: 5px !important;
+}
 .title-left {
   width: 100%;
 }
@@ -285,7 +511,7 @@ export default {
   background: #0491fc2d;
   padding: 20px;
   position: relative;
-  flex: 1; /* 让内容区域填充剩余空间 */
+  flex: 1;
   min-height: 0; /* 允许收缩 */
   overflow: hidden; /* 防止内容溢出 */
 }
@@ -326,7 +552,7 @@ export default {
   color: #ffffff;
 }
 .breakdown-value2 {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: bold;
   color: #ffffff;
 }

@@ -1,28 +1,146 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>东明路街道智慧停车</title>
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>东明路街道智慧停车</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+        background: #0a0e1a;
+        color: #fff;
+        overflow: hidden;
+      }
+    </style>
+    <script type="module" crossorigin src="/map/assets/index-f4983c1a.js"></script>
+    <link rel="stylesheet" href="/map/assets/index-8a87eff1.css">
+  </head>
+  <body>
+    <!-- SSO 预登录：在进入 Vue 应用之前先尝试用 URL 中的 code 调用后端换取 token -->
+    <script>
+      (function () {
+        try {
+          // 调试开关：true 表示只打印、不跳转；false 表示按正式逻辑跳转 /map 或 404
+          var SSO_DEBUG_MODE = false;
+
+          var href = window.location && window.location.href ? window.location.href : '';
+          console.log('[SSO] bootstrap: incoming href =', href);
+
+          var url = new URL(href);
+          // 从 URL 里读取 code 参数
+          var code = url.searchParams.get('code');
+          if (!code) {
+            var m = href.match(/[?&#]code=([^&#]+)/);
+            code = m ? decodeURIComponent(m[1]) : '';
+          }
+          console.log('[SSO] bootstrap: extracted code =', code || '(empty)');
+
+          // 没有 code：直接跳过 SSO，由父系统/后端已有登录态决定是否能访问
+          if (!code) {
+            console.warn('[SSO] bootstrap: no code in url, skip local SSO logic');
+            window.__SSO_DEBUG_RESULT__ = { ok: true, reason: 'skip_no_code' };
+            return;
+          }
+
+          // 目标 SSO 接口：把 code 传给后端
+          var ssoUrl =
+            '/prod-api/zwy/sso/login' + (code ? '?code=' + encodeURIComponent(code) : '');
+          console.log('[SSO] bootstrap: ready to fetch =', ssoUrl);
+
+          var t0 = (window.performance && performance.now()) || Date.now();
+
+          window.__SSO_AWAIT__ = fetch(ssoUrl, {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', 'X-Debug-SSO': '1' },
+          })
+            .then(function (resp) {
+              var t1 = (window.performance && performance.now()) || Date.now();
+              console.log(
+                '[SSO] bootstrap: fetch responded, status =',
+                resp && resp.status,
+                ', cost(ms) =',
+                (t1 - t0).toFixed(1)
+              );
+              return resp.json().catch(function () {
+                console.warn('[SSO] bootstrap: response not json, fallback empty');
+                return {};
+              });
+            })
+            .then(function (res) {
+              console.log('[SSO] bootstrap: response json =', res);
+
+              // 兼容两种结构：{ token } 或 { data: { token } }
+              var backendToken = (res && res.token) || (res && res.data && res.data.token) || '';
+              console.log('[SSO] bootstrap: parsed backend token =', backendToken || '(empty)');
+
+              if (backendToken) {
+                // 尝试写入 Cookie
+                document.cookie =
+                  'Admin-Token=' + encodeURIComponent(backendToken) + ';path=/;SameSite=Lax';
+
+                try {
+                  // 同时写入 localStorage，供前端兜底读取
+                  localStorage.setItem('Admin-Token', backendToken);
+                  localStorage.setItem('SSO_BACK_TOKEN', backendToken);
+                } catch (e) {
+                  console.warn('[SSO] bootstrap: localStorage save failed', e);
+                }
+
+                // 不再修改地址栏，也不再强制跳转路由，直接让应用按当前 URL 正常加载
+                if (!SSO_DEBUG_MODE) {
+                  console.log('[SSO] bootstrap: token stored, continue loading app');
+                } else {
+                  console.log('[SSO] DEBUG: backend token OK，调试模式下仅打印结果');
+                  window.__SSO_DEBUG_RESULT__ = { ok: true, res: res, token: backendToken };
+                }
+                return { ok: true };
+              }
+
+              console.warn('[SSO] bootstrap: backendToken 为空或缺失');
+              if (!SSO_DEBUG_MODE) {
+                alert('登录已失效或链接已过期，请重新登录（token 为空或已过期）');
+                window.location.replace('/map/404.html');
+              } else {
+                console.log('[SSO] DEBUG: token 为空，调试模式下暂不跳转 404');
+                window.__SSO_DEBUG_RESULT__ = { ok: false, reason: 'empty_token', res: res };
+              }
+              return { ok: false };
+            })
+            .catch(function (err) {
+              console.warn('[SSO] bootstrap: fetch error', err);
+              if (!SSO_DEBUG_MODE) {
+                alert('登录已失效或链接已过期，请重新登录（SSO 请求失败）');
+                window.location.replace('/map/404.html');
+              } else {
+                console.log('[SSO] DEBUG: fetch 异常，调试模式下暂不跳转 404');
+                window.__SSO_DEBUG_RESULT__ = { ok: false, reason: 'fetch_error', error: err };
+              }
+              return { ok: false };
+            })
+            .finally(function () {
+              console.log('[SSO] bootstrap: pre-login finished');
+            });
+        } catch (e) {
+          console.warn('[SSO] bootstrap error', e);
+          if (!SSO_DEBUG_MODE) {
+            alert('登录已失效或链接已过期，请重新登录（SSO 初始化失败）');
+            window.location.replace('/map/404.html');
+          } else {
+            console.log('[SSO] DEBUG: 脚本异常，调试模式下暂不跳转 404', e);
+            window.__SSO_DEBUG_RESULT__ = { ok: false, reason: 'script_error', error: e };
+          }
+        }
+      })();
+    </script>
+
+    <div id="app"></div>
     
-    body {
-      font-family: 'Microsoft YaHei', Arial, sans-serif;
-      background: #0a0e1a;
-      color: #fff;
-      overflow: hidden;
-    }
-  </style>
-  <script type="module" crossorigin src="/map/assets/index-40f5f678.js"></script>
-  <link rel="stylesheet" href="/map/assets/index-261802f7.css">
-</head>
-<body>
-  <div id="app"></div>
-  
-</body>
+  </body>
 </html>

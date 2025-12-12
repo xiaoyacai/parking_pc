@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>页面不存在或登录已失效</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family: 'Microsoft YaHei', Arial, sans-serif;
+        background: radial-gradient(circle at top, #1a3b5b 0, #050914 55%, #020308 100%);
+        color: #fff;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .container {
+        text-align: center;
+        padding: 40px 32px;
+        background: rgba(3, 15, 35, 0.9);
+        border-radius: 16px;
+        box-shadow: 0 0 40px rgba(0, 190, 255, 0.25);
+        border: 1px solid rgba(64, 224, 255, 0.3);
+        max-width: 460px;
+        width: 90%;
+      }
+      .code {
+        font-size: 64px;
+        font-weight: 800;
+        letter-spacing: 4px;
+        margin-bottom: 8px;
+        background: linear-gradient(135deg, #40e0ff, #29ffc6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .title {
+        font-size: 22px;
+        margin-bottom: 12px;
+      }
+      .desc {
+        font-size: 14px;
+        line-height: 1.8;
+        color: #c0c9d8;
+        margin-bottom: 28px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 10px 26px;
+        border-radius: 999px;
+        border: 1px solid rgba(64, 224, 255, 0.8);
+        color: #40e0ff;
+        text-decoration: none;
+        font-size: 14px;
+        letter-spacing: 1px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: rgba(64, 224, 255, 0.1);
+        box-shadow: 0 0 12px rgba(64, 224, 255, 0.5);
+      }
+      .tips {
+        margin-top: 16px;
+        font-size: 12px;
+        color: #6f7b90;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="code">404</div>
+      <div class="title">页面不存在或登录已失效</div>
+      <p class="desc">
+        您的访问链接可能已过期，或单点登录凭证已失效。<br />
+        请关闭本页后，从统一入口或门户系统重新进入停车大屏。
+      </p>
+      <button class="btn" onclick="window.close();">关闭本页</button>
+      <div class="tips">若无法自动关闭，请手动关闭浏览器标签页。</div>
+    </div>
+  </body>
+</html>

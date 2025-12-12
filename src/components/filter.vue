@@ -1,6 +1,6 @@
 <template>
   <div class="filter-container">
-    <!-- 三个下拉框 -->
+    <!-- 三个下拉框 + 查询按钮 -->
     <div class="dropdown-wrapper">
       <div
         class="dropdown-item"
@@ -13,11 +13,11 @@
         <div v-if="activeDropdown === 0" class="dropdown-menu">
           <div
             v-for="(option, index) in dropdownOptions[0]"
-            :key="index"
+            :key="option.value ?? index"
             class="dropdown-option"
-            :class="{ selected: selectedValues[0] === option }"
+            :class="{ selected: selectedDeptIds[0] === option.value }"
             @click.stop="selectOption(0, option)"
-          >{{ option }}</div>
+          >{{ option.label }}</div>
         </div>
       </div>
       <div
@@ -31,11 +31,11 @@
         <div v-if="activeDropdown === 1" class="dropdown-menu">
           <div
             v-for="(option, index) in dropdownOptions[1]"
-            :key="index"
+            :key="option.value ?? index"
             class="dropdown-option"
-            :class="{ selected: selectedValues[1] === option }"
+            :class="{ selected: selectedDeptIds[1] === option.value }"
             @click.stop="selectOption(1, option)"
-          >{{ option }}</div>
+          >{{ option.label }}</div>
         </div>
       </div>
       <div
@@ -49,13 +49,14 @@
         <div v-if="activeDropdown === 2" class="dropdown-menu">
           <div
             v-for="(option, index) in dropdownOptions[2]"
-            :key="index"
+            :key="option.value ?? index"
             class="dropdown-option"
-            :class="{ selected: selectedValues[2] === option }"
+            :class="{ selected: selectedDeptIds[2] === option.value }"
             @click.stop="selectOption(2, option)"
-          >{{ option }}</div>
+          >{{ option.label }}</div>
         </div>
       </div>
+      <button class="dropdown-query-button" @click.stop="handleSearch">查询</button>
     </div>
     <div class="filter-content">
       <!-- 两个显示框 -->
@@ -89,29 +90,76 @@ import shopping from '../assets/images/shopping.png';
 import round from '../assets/images/round.png';
 import house from '../assets/images/house.png';
 import company from '../assets/images/company.png';
+import request from '../utils/request';
+
 export default {
   name: 'Filter',
-  setup() {
+  setup(props, { emit }) {
     const activeDropdown = ref(null);
-    const selectedValues = ref(['小区停车场', '三林苑', '三林苑停车场']);
+    // 下拉显示的文字
+    const selectedValues = ref(['请选择', '请选择', '请选择']);
+    // 每级选中的 deptId
+    const selectedDeptIds = ref([null, null, null]);
+    // 每个下拉框的选项列表（接口返回的数据做过格式化）
+    const dropdownOptions = ref([[], [], []]);
+
     const rightBoxData = ref([
       { id: 1, icon: house, label: '小区停车' },
       { id: 2, icon: shopping, label: '商业停车' },
       { id: 3, icon: round, label: '道路停车' },
       { id: 4, icon: company, label: '单位停车' },
     ]);
-    const dropdownOptions = [
-      ['小区停车场', '商业停车场', '道路停车场', '单位停车场'],
-      ['三林苑', '其他小区1', '其他小区2', '其他小区3'],
-      ['三林苑停车场', '停车场A', '停车场B', '停车场C'],
-    ];
 
-    const toggleDropdown = index => {
+    // 根据 id 调用 /system/dept/deptList/{id}，并格式化为下拉选项
+    const fetchDeptOptions = async (level, id) => {
+      try {
+        const res = await request.get(`/system/dept/deptList/${id}`);
+        // 兼容两种常见返回结构：直接数组 或 { data: [] }
+        const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+
+        dropdownOptions.value[level] = list.map((item, index) => {
+          const label = item.deptName || item.name || item.label || `选项${index + 1}`;
+          const value = item.deptId ?? item.id ?? item.value ?? index;
+          return {
+            label,
+            value,
+            raw: item,
+          };
+        });
+      } catch (error) {
+        console.error('获取部门列表失败:', error);
+        dropdownOptions.value[level] = [];
+      }
+    };
+
+    const toggleDropdown = async index => {
+      // 再次点击关闭
       if (activeDropdown.value === index) {
         activeDropdown.value = null;
-      } else {
-        activeDropdown.value = index;
+        return;
       }
+
+      if (index === 0) {
+        // 第一个下拉框：点击时直接用 id = 100 调接口
+        await fetchDeptOptions(0, 100);
+      } else if (index === 1) {
+        // 第二个下拉框：需要第一项已选择 deptId
+        const parentId = selectedDeptIds.value[0];
+        if (!parentId) {
+          // 没有上一级选择就不展开
+          return;
+        }
+        await fetchDeptOptions(1, parentId);
+      } else if (index === 2) {
+        // 第三个下拉框：需要第二项已选择 deptId
+        const parentId = selectedDeptIds.value[1];
+        if (!parentId) {
+          return;
+        }
+        await fetchDeptOptions(2, parentId);
+      }
+
+      activeDropdown.value = index;
     };
 
     const closeDropdown = index => {
@@ -121,18 +169,43 @@ export default {
     };
 
     const selectOption = (index, option) => {
-      selectedValues.value[index] = option;
+      selectedValues.value[index] = option.label;
+      selectedDeptIds.value[index] = option.value;
+
+      // 当选择上级时，清空下级的选择与选项
+      if (index === 0) {
+        selectedValues.value[1] = '请选择';
+        selectedValues.value[2] = '请选择';
+        selectedDeptIds.value[1] = null;
+        selectedDeptIds.value[2] = null;
+        dropdownOptions.value[1] = [];
+        dropdownOptions.value[2] = [];
+      } else if (index === 1) {
+        selectedValues.value[2] = '请选择';
+        selectedDeptIds.value[2] = null;
+        dropdownOptions.value[2] = [];
+      }
+
       activeDropdown.value = null;
+    };
+
+    // 点击“查询”按钮时，把当前选择的层级 id 往外抛
+    const handleSearch = () => {
+      const id =
+        selectedDeptIds.value[2] ?? selectedDeptIds.value[1] ?? selectedDeptIds.value[0] ?? null;
+      emit('search', id);
     };
 
     return {
       activeDropdown,
       selectedValues,
+      selectedDeptIds,
       dropdownOptions,
       toggleDropdown,
       rightBoxData,
       closeDropdown,
       selectOption,
+      handleSearch,
     };
   },
   directives: {
@@ -185,6 +258,21 @@ export default {
   transition: all 0.3s ease;
   min-width: 150px;
   user-select: none;
+}
+
+.dropdown-query-button {
+  background-color: #014c84f5;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 80px;
+}
+
+.dropdown-query-button:hover {
+  background-color: rgba(64, 224, 255, 0.3);
 }
 
 .dropdown-item:hover {

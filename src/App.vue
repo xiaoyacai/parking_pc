@@ -3,6 +3,10 @@
     <!-- 地图背景/前景 -->
     <MapPanel :class="{ 'map-top': isMapTop }" />
 
+    <!-- 左右两侧遮罩层（在地图之上，其余组件之下） -->
+    <div class="side-overlay side-overlay-left"></div>
+    <div class="side-overlay side-overlay-right"></div>
+
     <!-- 全屏时的退出按钮 (悬浮) -->
     <div class="map-controls-overlay" v-if="isMapTop">
       <img :src="smallImg" alt="退出全屏" @click="setMapLayer(false)" />
@@ -19,17 +23,17 @@
       </div>
 
       <!-- 左侧面板 -->
-      <LeftPanel />
+      <LeftPanel :selected-dept-id="selectedDeptId" />
 
       <!-- 中间区域容器 -->
       <div class="center-area">
-        <Filter />
+        <Filter @search="handleDeptSearch" />
         <!-- 中间底部：图表区域 -->
-        <BottomPanel @toggle-map-layer="setMapLayer" />
+        <BottomPanel :selected-dept-id="selectedDeptId" @toggle-map-layer="setMapLayer" />
       </div>
 
       <!-- 右侧面板 -->
-      <RightPanel />
+      <RightPanel :selected-dept-id="selectedDeptId" />
     </div>
   </div>
 </template>
@@ -59,9 +63,14 @@ export default {
   },
   setup() {
     const isMapTop = ref(false);
+    const selectedDeptId = ref(null);
 
     const setMapLayer = top => {
       isMapTop.value = top;
+    };
+
+    const handleDeptSearch = id => {
+      selectedDeptId.value = id;
     };
 
     return {
@@ -69,6 +78,8 @@ export default {
       setMapLayer,
       smallImg,
       borderImg,
+      selectedDeptId,
+      handleDeptSearch,
     };
   },
 };
@@ -99,6 +110,27 @@ export default {
   z-index: 9999;
 }
 
+/* 左右遮罩层，覆盖在地图之上，其余组件之下 */
+.side-overlay {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.side-overlay-left {
+  left: 0;
+  width: 26%;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.815), rgba(0, 0, 0, 0));
+}
+
+.side-overlay-right {
+  right: 0;
+  width: 26%;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.815), rgba(0, 0, 0, 0));
+}
+
 /* 全屏退出按钮悬浮样式 */
 .map-controls-overlay {
   position: absolute;
@@ -125,7 +157,7 @@ export default {
 .main-content,
 header {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 .bottom-img {
   position: absolute;

@@ -116,7 +116,7 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import park2 from '../assets/images/park2.png';
 import park3 from '../assets/images/park3.png';
 import park4 from '../assets/images/park4.png';
@@ -135,7 +135,13 @@ import redius4 from '../assets/images/4.png';
 import { getDashboardData, getSpaceSummary, getDeviceSummary } from '../api/bigscreen';
 export default {
   name: 'LeftPanel',
-  setup() {
+  props: {
+    selectedDeptId: {
+      type: [Number, String],
+      default: null,
+    },
+  },
+  setup(props) {
     const parkingLots = ref({
       total: 0,
       breakdown: [
@@ -369,12 +375,18 @@ export default {
       { id: 2, title: '快鱼安踏车位' },
     ]);
 
-    onMounted(async () => {
+    const buildParams = () =>
+      props.selectedDeptId != null && props.selectedDeptId !== ''
+        ? { deptId: props.selectedDeptId }
+        : undefined;
+
+    const fetchAll = async () => {
       try {
+        const params = buildParams();
         const [dashboardRaw, spaceRaw, deviceRaw] = await Promise.all([
-          getDashboardData(),
-          getSpaceSummary(),
-          getDeviceSummary(),
+          getDashboardData(params),
+          getSpaceSummary(params),
+          getDeviceSummary(params),
         ]);
 
         const dashboardRes = parseApiResponse(dashboardRaw);
@@ -400,7 +412,16 @@ export default {
       } catch (error) {
         console.error('获取大屏数据失败:', error);
       }
-    });
+    };
+
+    onMounted(fetchAll);
+
+    watch(
+      () => props.selectedDeptId,
+      () => {
+        fetchAll();
+      }
+    );
 
     return {
       parkingLots,

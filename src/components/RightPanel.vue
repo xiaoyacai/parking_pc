@@ -88,7 +88,7 @@
 </template>
 
 <script>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import ParkingBehaviorChart from './ParkingBehaviorChart.vue';
 import redius1 from '../assets/images/1.png';
 import redius2 from '../assets/images/2.png';
@@ -107,7 +107,13 @@ export default {
   components: {
     ParkingBehaviorChart,
   },
-  setup() {
+  props: {
+    selectedDeptId: {
+      type: [Number, String],
+      default: null,
+    },
+  },
+  setup(props) {
     const parkingLotsRedius = ref([
       { type: 'residential', icon: redius1, value: 73 },
       { type: 'commercial', icon: redius2, value: 9 },
@@ -198,9 +204,14 @@ export default {
       }
     };
 
+    const buildParams = () =>
+      props.selectedDeptId != null && props.selectedDeptId !== ''
+        ? { deptId: props.selectedDeptId }
+        : undefined;
+
     const fetchSpaceUsage = async () => {
       try {
-        const res = await getSpaceUsage();
+        const res = await getSpaceUsage(buildParams());
         console.log('getSpaceUsage 响应:', res);
         if (res && res.code === 200) {
           normalizeSpaceUsage(res.data);
@@ -387,7 +398,7 @@ export default {
 
     const fetchLotUsage = async () => {
       try {
-        const res = await getLotUsage();
+        const res = await getLotUsage(buildParams());
         console.log('getLotUsage 响应:', res);
         if (res && res.code === 200) {
           normalizeLotUsage(res.data);
@@ -647,7 +658,7 @@ export default {
 
     const fetchAvgDuration = async () => {
       try {
-        const res = await getAvgDuration();
+        const res = await getAvgDuration(buildParams());
         console.log('getAvgDuration 响应:', res);
         if (res && res.code === 200) {
           normalizeAvgDuration(res.data);
@@ -664,6 +675,15 @@ export default {
       fetchLotUsage();
       fetchAvgDuration();
     });
+
+    watch(
+      () => props.selectedDeptId,
+      () => {
+        fetchSpaceUsage();
+        fetchLotUsage();
+        fetchAvgDuration();
+      }
+    );
 
     return {
       // heatmapData,
@@ -850,7 +870,7 @@ export default {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
-  background: #207eca49;
+  background: #014c84f5;
   padding: 10px;
   position: relative;
   flex: 1; /* 让内容区域填充剩余空间 */

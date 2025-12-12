@@ -119,7 +119,7 @@ export default {
         {
           name: '停车时长分布',
           type: 'pie',
-          radius: '55%',
+          radius: '65%',
           center: ['50%', '50%'],
           avoidLabelOverlap: false,
           minShowLabelAngle: 0,
@@ -143,8 +143,8 @@ export default {
               const percent = params.percent + '%';
               return name + '\n' + percent;
             },
-            fontSize: 14,
-            lineHeight: 16,
+            fontSize: 16,
+            lineHeight: 18,
             align: 'left',
           },
           emphasis: {
@@ -179,6 +179,7 @@ export default {
           option: {
             series: [
               {
+                radius: '55%',
                 label: {
                   fontSize: 10,
                   lineHeight: 12,
@@ -274,14 +275,13 @@ export default {
   justify-content: center;
   align-items: center;
   overflow: visible;
-  width: 100%;
+  width: 70%;
+  height: 100%;
 }
 
 .chart-container {
-  width: 100%;
+  width: 100%; 
   height: 100%;
-  min-height: 200px;
-  min-width: 180px;
 }
 
 .chart-right {
@@ -290,6 +290,7 @@ export default {
   align-items: flex-end;
   flex-shrink: 0;
   gap: 10px;
+  width: 30%;
 }
 
 .legend-item {
@@ -338,11 +339,10 @@ export default {
     min-width: 120px;
   }
   .chart-left {
-    width: 65%;
-    max-width: 65%;
+    width: 75%;
   }
   .chart-right {
-    width: 35%;
+    width: 25%;
     gap: 4px;
     align-items: flex-end;
     justify-content: center;

@@ -48,7 +48,13 @@ import { getRealtime } from '../api/bigscreen';
 import SSEClient from '../utils/useSSE';
 export default {
   name: 'BottomPanel',
-  setup() {
+  props: {
+    selectedDeptId: {
+      type: [Number, String],
+      default: null,
+    },
+  },
+  setup(props) {
     const token = localStorage.getItem('auth_token') || '';
 
     const chartRef = ref(null);
@@ -368,9 +374,14 @@ export default {
       return result;
     };
 
+    const buildParams = () =>
+      props.selectedDeptId != null && props.selectedDeptId !== ''
+        ? { deptId: props.selectedDeptId }
+        : undefined;
+
     const fetchRealtimeData = async () => {
       try {
-        const res = await getRealtime();
+        const res = await getRealtime(buildParams());
         console.log('getRealtime 响应:', res);
         if (res && res.code === 200) {
           const normalized = normalizeRealtimeData(res.data);
@@ -405,6 +416,13 @@ export default {
         updateChart();
       },
       { deep: true }
+    );
+
+    watch(
+      () => props.selectedDeptId,
+      () => {
+        fetchRealtimeData();
+      }
     );
 
     onUnmounted(() => {

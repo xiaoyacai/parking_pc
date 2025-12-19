@@ -4,13 +4,7 @@
       <img src="../assets/images/small.png" alt="小窗模式" @click="$emit('toggle-map-layer', false)" />
       <img src="../assets/images/screen.png" alt="全屏模式" @click="$emit('toggle-map-layer', true)" />
     </div>
-    <img
-      v-for="item in parkingLotsRedius"
-      :key="item.type"
-      :src="item.icon"
-      alt="park"
-      :class="['reduis-icon', item.type]"
-    />
+
     <div class="chart-header">
       <div class="title-wrapper">
         <h3 class="section-title">实时进出车辆统计</h3>
@@ -336,24 +330,24 @@ export default {
         const enteringArray = Array.isArray(source.entering)
           ? source.entering
           : Array.isArray(source.enter)
-          ? source.enter
-          : Array.isArray(source.inCount)
-          ? source.inCount
-          : null;
+            ? source.enter
+            : Array.isArray(source.inCount)
+              ? source.inCount
+              : null;
         const exitingArray = Array.isArray(source.exiting)
           ? source.exiting
           : Array.isArray(source.exit)
-          ? source.exit
-          : Array.isArray(source.outCount)
-          ? source.outCount
-          : null;
+            ? source.exit
+            : Array.isArray(source.outCount)
+              ? source.outCount
+              : null;
         const timeArray = Array.isArray(source.times)
           ? source.times
           : Array.isArray(source.hours)
-          ? source.hours
-          : Array.isArray(source.time)
-          ? source.time
-          : null;
+            ? source.hours
+            : Array.isArray(source.time)
+              ? source.time
+              : null;
 
         if (enteringArray && exitingArray) {
           const length = Math.min(
@@ -451,16 +445,22 @@ export default {
 <style scoped>
 .bottom-panel {
   width: 100%;
-  height: 23vh; /* 占页面高度的20% */
+  height: 23vh;
+  /* 占页面高度的20% */
   min-height: 200px;
   flex-shrink: 0;
-  background: #014c84f5;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
   padding: 10px;
   display: flex;
   flex-direction: column;
-  min-height: 0; /* 允许 flex 子元素收缩 */
+  min-height: 0;
+  /* 允许 flex 子元素收缩 */
   position: relative;
 }
+
 .bottom-panel-left {
   position: absolute;
   top: -28%;
@@ -470,13 +470,16 @@ export default {
   cursor: pointer;
   gap: 10px;
 }
+
 .title-wrapper {
   position: relative;
   display: inline-block;
   width: 25%;
-  flex-shrink: 0; /* 标题区域不收缩 */
+  flex-shrink: 0;
+  /* 标题区域不收缩 */
   margin-bottom: 10px;
 }
+
 .section-title {
   font-size: 18px;
   font-weight: bold;
@@ -493,20 +496,30 @@ export default {
   /* 每个文字的单独投影效果：向下偏移，集中在底部 */
   /* 注意：text-shadow 在透明文字上仍然有效，会在文字轮廓周围渲染 */
   text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
-    /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
+    /* 第一层投影：轻微向下 */
+    0 0 0 rgba(255, 255, 255, 0.4),
+    /* 第二层投影：中等向下 */
+    0 0 0 rgba(255, 255, 255, 0.5),
+    /* 第三层投影：主要向下 */
+    0 4px 10px #78c4fe,
+    /* 第四层投影：更深向下 */
+    0 0 0 #78c4fe,
+    /* 蓝色发光效果 */
+    0 0 0 rgba(120, 196, 254, 0.6);
+  /* 柔和的蓝色发光 */
 }
+
 .title-left {
   width: 100%;
 }
+
 .chart-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  flex-shrink: 0; /* 头部区域不收缩 */
+  flex-shrink: 0;
+  /* 头部区域不收缩 */
 }
 
 .chart-title {
@@ -557,31 +570,39 @@ export default {
 }
 
 .chart-container {
-  flex: 1; /* 占满剩余高度 */
-  min-height: 0; /* 允许收缩 */
+  flex: 1;
+  /* 占满剩余高度 */
+  min-height: 0;
+  /* 允许收缩 */
   position: relative;
   display: flex;
   flex-direction: column;
 }
+
 .reduis-icon {
   position: absolute;
 }
+
 .reduis-icon.residential {
   top: 0;
   left: 0;
 }
+
 .reduis-icon.commercial {
   top: 0;
   right: 0;
 }
+
 .reduis-icon.roadside {
   bottom: 0;
   left: 0;
 }
+
 .reduis-icon.unit {
   bottom: 0;
   right: 0;
 }
+
 .chart-area {
   width: 100%;
   height: 100%;
@@ -605,36 +626,46 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小 */
-@media (max-width: 1280px), (max-height: 900px) {
+@media (max-width: 1280px),
+(max-height: 900px) {
   .bottom-panel {
     padding: 8px;
   }
+
   .bottom-panel-left img {
     width: 24px;
     height: auto;
   }
+
   .title-wrapper {
     margin-bottom: 6px;
   }
+
   .section-title {
     font-size: 15px;
   }
+
   .chart-header {
     margin-bottom: 6px;
   }
+
   .chart-info {
     gap: 16px;
   }
+
   .last-updated {
     font-size: 12px;
   }
+
   .chart-legend {
     gap: 12px;
   }
+
   .legend-item {
     gap: 5px;
     font-size: 12px;
   }
+
   .legend-dot {
     width: 10px;
     height: 10px;

@@ -4,8 +4,8 @@
     <MapPanel :class="{ 'map-top': isMapTop }" />
 
     <!-- 左右两侧遮罩层（在地图之上，其余组件之下） -->
-    <div class="side-overlay side-overlay-left"></div>
-    <div class="side-overlay side-overlay-right"></div>
+    <div class="side-overlay " :style="{ backgroundImage: `url(${backgroundImg})` }"></div>
+
 
     <!-- 全屏时的退出按钮 (悬浮) -->
     <div class="map-controls-overlay" v-if="isMapTop">
@@ -50,6 +50,7 @@ import Filter from './components/filter.vue';
 // 图片通过 import 引入，避免构建路径问题
 import smallImg from './assets/images/small.png';
 import borderImg from './assets/images/border.png';
+import backgroundImg from './assets/images/background.png';
 
 export default {
   name: 'App',
@@ -78,6 +79,7 @@ export default {
       setMapLayer,
       smallImg,
       borderImg,
+      backgroundImg,
       selectedDeptId,
       handleDeptSearch,
     };
@@ -112,24 +114,18 @@ export default {
 
 /* 左右遮罩层，覆盖在地图之上，其余组件之下 */
 .side-overlay {
+  width: 100%;
   position: absolute;
+  left: 0;
   top: 0;
   height: 100%;
   pointer-events: none;
   z-index: 1;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
 }
 
-.side-overlay-left {
-  left: 0;
-  width: 26%;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.815), rgba(0, 0, 0, 0));
-}
-
-.side-overlay-right {
-  right: 0;
-  width: 26%;
-  background: linear-gradient(to left, rgba(0, 0, 0, 0.815), rgba(0, 0, 0, 0));
-}
 
 /* 全屏退出按钮悬浮样式 */
 .map-controls-overlay {
@@ -142,11 +138,13 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应调整退出按钮位置 */
-@media (max-width: 1536px), (max-height: 900px) {
+@media (max-width: 1536px),
+(max-height: 900px) {
   .map-controls-overlay {
     bottom: 25%;
     right: 21%;
   }
+
   .map-controls-overlay img {
     width: 24px;
     height: auto;
@@ -159,12 +157,14 @@ header {
   position: relative;
   z-index: 2;
 }
+
 .bottom-img {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
 }
+
 .main-content {
   flex: 1;
   display: flex;
@@ -178,7 +178,7 @@ header {
   pointer-events: none;
 }
 
-.main-content > * {
+.main-content>* {
   /* 左侧面板、中心列、右侧面板自身仍然可以响应事件 */
   pointer-events: auto;
 }
@@ -194,7 +194,7 @@ header {
   pointer-events: none;
 }
 
-.center-area > * {
+.center-area>* {
   /* 仅中间区域内部的实际面板组件继续接收事件（如 Filter、BottomPanel） */
   pointer-events: auto;
 }
@@ -203,6 +203,7 @@ header {
   flex: 1;
   min-height: 0;
 }
+
 .title-container {
   position: absolute;
   top: 0;
@@ -214,11 +215,14 @@ header {
   justify-content: space-between;
   padding: 0 0.5%;
   z-index: 1;
-  pointer-events: none; /* 允许点击穿透 */
+  pointer-events: none;
+  /* 允许点击穿透 */
 }
+
 .title-left,
 .title-right {
   height: 90%;
-  pointer-events: auto; /* 图片区域恢复点击事件 */
+  pointer-events: auto;
+  /* 图片区域恢复点击事件 */
 }
 </style>

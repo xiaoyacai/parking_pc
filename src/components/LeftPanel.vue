@@ -14,13 +14,7 @@
       </div>
 
       <div class="stat-breakdown">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <div class="breakdown-item" v-for="item in parkingLots.breakdown" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
@@ -38,13 +32,7 @@
       </div>
 
       <div class="stat-breakdown">
-        <img
-          v-for="item in parkingSpacesRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <div class="breakdown-item" v-for="item in parkingSpaces.breakdown" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
@@ -63,21 +51,11 @@
       </div>
 
       <div class="stat-breakdown gap">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
-        <div
-          class="breakdown-item"
-          :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
-          v-for="item in devices.breakdown"
-          :key="item.type"
-        >
+
+        <div class="breakdown-item" :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
+          v-for="item in devices.breakdown" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon2" />
-          <div :class="[ item.type === 'sensors' ? 'breakdown-item-content' : '']">
+          <div :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']">
             <p class="breakdown-label">{{ item.label }}</p>
             <p class="breakdown-value2">{{ item.value }}</p>
           </div>
@@ -96,13 +74,7 @@
       </div>
 
       <div class="stat-breakdown">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <div class="breakdown-item" v-for="item in parkingLots.breakdown" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
@@ -444,7 +416,8 @@ export default {
   position: relative;
   margin-left: 10px;
   height: 100%;
-  gap: 10px; /* 模块之间的间距 */
+  gap: 10px;
+  /* 模块之间的间距 */
 }
 
 .section-header {
@@ -452,19 +425,24 @@ export default {
   justify-content: space-between;
   align-items: center;
 }
+
 .title-top {
   position: relative;
   display: inline-block;
   width: 100%;
-  flex-shrink: 0; /* 标题区域不收缩 */
+  flex-shrink: 0;
+  /* 标题区域不收缩 */
 }
+
 .title-wrapper {
   position: relative;
   display: inline-block;
   width: 100%;
-  flex-shrink: 0; /* 标题区域不收缩 */
+  flex-shrink: 0;
+  /* 标题区域不收缩 */
   margin-bottom: 10px;
 }
+
 .breakdown-item-content {
   flex: 1;
   display: flex;
@@ -474,9 +452,11 @@ export default {
 
 /* 让 sensors 类型的 breakdown-item 撑满整行 */
 .breakdown-item-full-width {
-  grid-column: 1 / -1; /* 跨越所有列，撑满整行 */
+  grid-column: 1 / -1;
+  /* 跨越所有列，撑满整行 */
   width: 100%;
 }
+
 .section-title {
   font-size: 18px;
   font-weight: bold;
@@ -493,29 +473,43 @@ export default {
   /* 每个文字的单独投影效果：向下偏移，集中在底部 */
   /* 注意：text-shadow 在透明文字上仍然有效，会在文字轮廓周围渲染 */
   text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
-    /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
+    /* 第一层投影：轻微向下 */
+    0 0 0 rgba(255, 255, 255, 0.4),
+    /* 第二层投影：中等向下 */
+    0 0 0 rgba(255, 255, 255, 0.5),
+    /* 第三层投影：主要向下 */
+    0 4px 10px #78c4fe,
+    /* 第四层投影：更深向下 */
+    0 0 0 #78c4fe,
+    /* 蓝色发光效果 */
+    0 0 0 rgba(120, 196, 254, 0.6);
+  /* 柔和的蓝色发光 */
 }
+
 .gap {
   gap: 5px !important;
 }
+
 .title-left {
   width: 100%;
 }
+
 .stat-card {
-  flex: 1; /* 按比例分配，每个模块平均分配高度 */
+  flex: 1;
+  /* 按比例分配，每个模块平均分配高度 */
   display: flex;
   flex-direction: column;
-  min-height: 0; /* 允许 flex 子元素收缩 */
+  min-height: 0;
+  /* 允许 flex 子元素收缩 */
 }
+
 .stat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 10px 0;
-  flex-shrink: 0; /* 头部区域不收缩 */
+  flex-shrink: 0;
+  /* 头部区域不收缩 */
 }
 
 .stat-value {
@@ -529,13 +523,19 @@ export default {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 15px;
-  background: #014c84f5;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
   padding: 20px;
   position: relative;
   flex: 1;
-  min-height: 0; /* 允许收缩 */
-  overflow: hidden; /* 防止内容溢出 */
+  min-height: 0;
+  /* 允许收缩 */
+  overflow: hidden;
+  /* 防止内容溢出 */
 }
+
 .reduis-icon {
   position: absolute;
 }
@@ -544,18 +544,22 @@ export default {
   top: 0;
   left: 0;
 }
+
 .reduis-icon.commercial {
   top: 0;
   right: 0;
 }
+
 .reduis-icon.roadside {
   bottom: 0;
   left: 0;
 }
+
 .reduis-icon.unit {
   bottom: 0;
   right: 0;
 }
+
 .breakdown-item {
   display: flex;
   align-items: center;
@@ -565,18 +569,22 @@ export default {
 .breakdown-icon {
   width: 35px;
 }
+
 .breakdown-icon2 {
   width: 40px;
 }
+
 .breakdown-label {
   font-size: 14px;
   color: #ffffff;
 }
+
 .breakdown-value2 {
   font-size: 16px;
   font-weight: bold;
   color: #ffffff;
 }
+
 .breakdown-value {
   font-size: 14px;
   font-weight: bold;
@@ -584,41 +592,53 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小（例如 1272x602） */
-@media (max-width: 1280px), (max-height: 900px) {
+@media (max-width: 1280px),
+(max-height: 900px) {
   .left-panel {
     gap: 8px;
   }
+
   .stat-breakdown {
     gap: 5px;
     padding: 12px;
   }
+
   .breakdown-item {
     gap: 4px;
   }
+
   .breakdown-icon {
     width: 24px;
   }
+
   .breakdown-icon2 {
     width: 28px;
   }
+
   .breakdown-label {
     font-size: 12px;
   }
+
   .breakdown-value {
     font-size: 12px;
   }
+
   .breakdown-value2 {
     font-size: 13px;
   }
+
   .section-title {
     font-size: 15px;
   }
+
   .stat-header {
     margin: 0 0 5px;
   }
+
   .title-wrapper {
     margin-bottom: 0;
   }
+
   .view-more-link {
     font-size: 12px;
   }

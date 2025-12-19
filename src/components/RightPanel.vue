@@ -8,13 +8,7 @@
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-breakdown">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
       </div>
     </div>
 
@@ -28,13 +22,7 @@
       </div>
 
       <div class="status-list">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <div class="status-item" v-for="status in parkingLotStatus" :key="status.type">
           <img :src="status.icon" alt="park" class="status-icon" />
           <div class="status-content">
@@ -50,13 +38,7 @@
       </div>
 
       <div class="stat-breakdown">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <div class="breakdown-item" v-for="item in parkingSpaceMetrics" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
@@ -74,13 +56,7 @@
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="chart-wrapper">
-        <img
-          v-for="item in parkingLotsRedius"
-          :key="item.type"
-          :src="item.icon"
-          alt="park"
-          :class="['reduis-icon', item.type]"
-        />
+
         <ParkingBehaviorChart :segments="durationSegments" />
       </div>
     </div>
@@ -193,10 +169,10 @@ export default {
             item.icon === 'busy'
               ? busy
               : item.icon === 'normal'
-              ? normal
-              : item.icon === 'free'
-              ? free
-              : item.icon ?? normal,
+                ? normal
+                : item.icon === 'free'
+                  ? free
+                  : item.icon ?? normal,
           label: item.label ?? item.statusLabel ?? item.type ?? '',
           value: item.value ?? item.count ?? item.number ?? 0,
           class: item.class ?? `status-${item.type ?? 'normal'}`,
@@ -702,22 +678,27 @@ export default {
 .reduis-icon {
   position: absolute;
 }
+
 .reduis-icon.residential {
   top: 0;
   left: 0;
 }
+
 .reduis-icon.commercial {
   top: 0;
   right: 0;
 }
+
 .reduis-icon.roadside {
   bottom: 0;
   left: 0;
 }
+
 .reduis-icon.unit {
   bottom: 0;
   right: 0;
 }
+
 .breakdown-item {
   display: flex;
   align-items: center;
@@ -728,43 +709,59 @@ export default {
 .breakdown-icon {
   width: 35px;
 }
+
 .stat-breakdown {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 15px;
-  background: #014c84f5;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
   padding: 10px;
   position: relative;
-  flex: 1; /* 让内容区域填充剩余空间 */
-  min-height: 0; /* 允许收缩 */
-  overflow: hidden; /* 防止内容溢出 */
+  flex: 1;
+  /* 让内容区域填充剩余空间 */
+  min-height: 0;
+  /* 允许收缩 */
+  overflow: hidden;
+  /* 防止内容溢出 */
 }
 
 .chart-wrapper {
   flex: 1;
   min-height: 0;
-  background: #014c84f5;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
   padding: 15px;
   display: flex;
   flex-direction: column;
   position: relative;
 }
+
 .stat-card {
-  flex: 1; /* 按比例分配，每个模块平均分配高度 */
+  flex: 1;
+  /* 按比例分配，每个模块平均分配高度 */
   display: flex;
   flex-direction: column;
-  min-height: 0; /* 允许 flex 子元素收缩 */
+  min-height: 0;
+  /* 允许 flex 子元素收缩 */
 }
 
 .stat-card-large {
-  flex: 1.6; /* 泊车位平均时长卡片占更大的高度比例 */
+  flex: 1.6;
+  /* 泊车位平均时长卡片占更大的高度比例 */
 }
+
 .stat-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 10px 0;
-  flex-shrink: 0; /* 头部区域不收缩 */
+  flex-shrink: 0;
+  /* 头部区域不收缩 */
 }
 
 .stat-value {
@@ -778,9 +775,11 @@ export default {
   position: relative;
   display: inline-block;
   width: 100%;
-  flex-shrink: 0; /* 标题区域不收缩 */
+  flex-shrink: 0;
+  /* 标题区域不收缩 */
   margin-bottom: 10px;
 }
+
 .right-panel {
   width: 20%;
   display: flex;
@@ -792,6 +791,7 @@ export default {
   height: 100%;
   gap: 10px;
 }
+
 .section-title {
   font-size: 18px;
   font-weight: bold;
@@ -808,10 +808,17 @@ export default {
   /* 每个文字的单独投影效果：向下偏移，集中在底部 */
   /* 注意：text-shadow 在透明文字上仍然有效，会在文字轮廓周围渲染 */
   text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 4px 10px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
-    /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
+    /* 第一层投影：轻微向下 */
+    0 0 0 rgba(255, 255, 255, 0.4),
+    /* 第二层投影：中等向下 */
+    0 0 0 rgba(255, 255, 255, 0.5),
+    /* 第三层投影：主要向下 */
+    0 4px 10px #78c4fe,
+    /* 第四层投影：更深向下 */
+    0 0 0 #78c4fe,
+    /* 蓝色发光效果 */
+    0 0 0 rgba(120, 196, 254, 0.6);
+  /* 柔和的蓝色发光 */
 }
 
 .heatmap-container {
@@ -870,12 +877,18 @@ export default {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 15px;
-  background: #014c84f5;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
   padding: 10px;
   position: relative;
-  flex: 1; /* 让内容区域填充剩余空间 */
-  min-height: 0; /* 允许收缩 */
-  overflow: hidden; /* 防止内容溢出 */
+  flex: 1;
+  /* 让内容区域填充剩余空间 */
+  min-height: 0;
+  /* 允许收缩 */
+  overflow: hidden;
+  /* 防止内容溢出 */
 }
 
 .status-item {
@@ -884,9 +897,11 @@ export default {
   justify-content: center;
   gap: 5px;
 }
+
 .title-left {
   width: 100%;
 }
+
 .status-icon {
   width: 35px;
 }
@@ -986,13 +1001,11 @@ export default {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: conic-gradient(
-    #ff4444 0deg 36deg,
-    #ffaa44 36deg 108deg,
-    #44ff44 108deg 216deg,
-    #4444ff 216deg 306deg,
-    #aa44ff 306deg 360deg
-  );
+  background: conic-gradient(#ff4444 0deg 36deg,
+      #ffaa44 36deg 108deg,
+      #44ff44 108deg 216deg,
+      #4444ff 216deg 306deg,
+      #aa44ff 306deg 360deg);
   position: relative;
 }
 
@@ -1053,48 +1066,62 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小 */
-@media (max-width: 1280px), (max-height: 900px) {
+@media (max-width: 1280px),
+(max-height: 900px) {
   .right-panel {
     gap: 8px;
   }
+
   .stat-breakdown {
     gap: 5px;
     padding: 10px;
   }
+
   .breakdown-item {
     gap: 4px;
   }
+
   .breakdown-icon {
     width: 26px;
   }
+
   .breakdown-label {
     font-size: 12px;
   }
+
   .status-list {
     gap: 10px;
     padding: 8px;
   }
+
   .status-item {
     gap: 4px;
   }
+
   .status-icon {
     width: 28px;
   }
+
   .status-label {
     font-size: 12px;
   }
+
   .status-value {
     font-size: 14px;
   }
+
   .section-title {
     font-size: 15px;
   }
+
   .stat-header {
     margin: 0 0 5px 0;
   }
+
   .title-wrapper {
     margin-bottom: 0;
   }
+
   .chart-wrapper {
     padding: 10px;
   }

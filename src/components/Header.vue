@@ -5,7 +5,7 @@
       <span>{{ weather }}</span>
       <span>{{ wind }}</span>
     </div>
-    <h1 class="header-title">东明路街道智慧停车</h1>
+    <div class="header-title">东明路街道智慧停车</div>
     <div class="weather-info">
       <span>{{ currentDate }}</span>
       <span>{{ currentTime }}</span>
@@ -155,7 +155,7 @@ export default {
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
   font-family: 'PangMenZhengDao1', system-ui;
   font-size: 42px;
-  transform: scale(0.92, 1.1);
+  transform: scale(1, 0.9);
   transform-origin: center;
   letter-spacing: 8px;
   text-align: center;
@@ -165,7 +165,7 @@ export default {
   pointer-events: auto;
   cursor: pointer;
   padding-top: 0.6%;
-  font-weight: 200;
+
 
 }
 

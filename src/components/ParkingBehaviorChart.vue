@@ -97,10 +97,10 @@ export default {
         },
         formatter: function (params) {
           return (
-            '<div style="font-size: 16px; font-weight: bold; margin-bottom: 5px;">' +
+            '<div >' +
             params.seriesName +
             '</div>' +
-            '<div style="font-size: 14px;">' +
+            '<div >' +
             params.name +
             ': ' +
             params.value +
@@ -128,10 +128,19 @@ export default {
             borderWidth: 0,
           },
           labelLayout: params => {
+
+            const dyByIndex = {
+              0: -15,
+              1: -5,
+              2: -2,
+              3: -2,
+              4: -10,
+
+            };
             return {
               moveOverlap: 'shiftY',
               hideOverlap: false,
-              dy: params.dataIndex === 0 ? -6 : 0,
+              dy: dyByIndex[params.dataIndex] ?? 0,
             };
           },
           label: {
@@ -143,15 +152,15 @@ export default {
               const percent = params.percent + '%';
               return name + '\n' + percent;
             },
-            fontSize: 16,
-            lineHeight: 18,
+            fontSize: 20,
+            lineHeight: 24,
             align: 'left',
           },
           emphasis: {
             label: {
               show: true,
-              fontSize: '12',
-              fontWeight: 'bold',
+              fontSize: 17,
+              fontWeight: '500',
             },
             itemStyle: {
               shadowBlur: 10,
@@ -181,8 +190,8 @@ export default {
               {
                 radius: '55%',
                 label: {
-                  fontSize: 10,
-                  lineHeight: 12,
+                  fontSize: 14,
+                  lineHeight: 16,
                 },
               },
             ],
@@ -328,7 +337,7 @@ export default {
 
 .legend-label {
   color: #fff;
-  font-size: 12px;
+  font-size: 12pt;
   white-space: nowrap;
 }
 

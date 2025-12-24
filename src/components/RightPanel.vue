@@ -4,7 +4,7 @@
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <h3 class="section-title">车位热力图</h3>
+        <div class="section-title">车位热力图</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-breakdown">
@@ -14,7 +14,7 @@
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <h3 class="section-title">车位使用情况</h3>
+        <div class="section-title">车位使用情况</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-header">
@@ -52,7 +52,7 @@
     <!-- 泊车位平均时长 -->
     <div class="stat-card stat-card-large">
       <div class="title-wrapper">
-        <h3 class="section-title">泊车位平均时长</h3>
+        <div class="section-title">泊车位平均时长</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="chart-wrapper">
@@ -702,8 +702,8 @@ export default {
 .breakdown-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
+  justify-content: space-around;
+
 }
 
 .breakdown-icon {
@@ -720,7 +720,7 @@ export default {
   border: 1px solid;
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
   border-image-slice: 1;
-  padding: 10px;
+  padding: 15px;
   position: relative;
   flex: 1;
   /* 让内容区域填充剩余空间 */
@@ -795,32 +795,14 @@ export default {
 }
 
 .section-title {
-  font-size: 14pt;
-  font-weight: bold;
-  /* font-family: "CustomFont"; */
-  margin: 0;
-  padding: 0;
-  position: relative;
-  display: inline-block;
-  /* 文字渐变效果：从 #FAFCFD 到 #C3CDD5 */
-  background: linear-gradient(180deg, #fafcfd 50%, #c3cdd5 50%);
+  background: linear-gradient(180deg, #fafcfd 29.64%, #c3cdd5 72.75%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  /* 每个文字的单独投影效果：向下偏移，集中在底部 */
-  /* 注意：text-shadow 在透明文字上仍然有效，会在文字轮廓周围渲染 */
-  text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */
-    0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */
-    0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */
-    0 4px 10px #78c4fe,
-    /* 第四层投影：更深向下 */
-    0 0 0 #78c4fe,
-    /* 蓝色发光效果 */
-    0 0 0 rgba(120, 196, 254, 0.6);
-  /* 柔和的蓝色发光 */
+  text-fill-color: transparent;
+  text-shadow: 0 4px 8px rgba(120, 196, 254, .5);
+  font-family: 'PangMenZhengDao1', system-ui;
+  font-size: 26px;
 }
 
 .heatmap-container {
@@ -937,12 +919,16 @@ export default {
 
 .status-label {
   flex: 1;
-  font-size: 14px;
-  color: #ccc;
+  font-size: 14pt;
+  color: #ffffff;
+}
+
+.breakdown-label {
+  font-size: 14pt;
 }
 
 .status-value {
-  font-size: 18px;
+  font-size: 18pt;
   font-weight: bold;
   color: #0784ea;
 }

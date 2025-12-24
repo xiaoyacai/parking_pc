@@ -429,12 +429,13 @@ export default {
 
 .display-box .label {
   white-space: nowrap;
+  font-size: 12pt;
 }
 
 .display-box .value {
   color: #db3842;
   font-weight: 500;
-  font-size: 16px;
+  font-size: 14pt;
   margin-left: auto;
 }
 

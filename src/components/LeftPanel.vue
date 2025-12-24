@@ -3,7 +3,7 @@
     <!-- <img src="../assets/images/border.png" alt="title-left" class="border_img" /> -->
     <!-- 街道停车数据统计 -->
     <div class="title-top">
-      <h3 class="section-title">街道停车数据统计</h3>
+      <div class="section-title">街道停车数据统计</div>
       <img src="../assets/images/line.png" alt="title-left" class="title-left" />
     </div>
     <!-- 公共停车场总数 -->
@@ -46,13 +46,13 @@
     <!-- 智慧停车感知设备 -->
     <div class="stat-card">
       <div class="title-wrapper">
-        <h3 class="section-title">智慧停车感知设备</h3>
+        <div class="section-title">智慧停车感知设备</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
 
       <div class="stat-breakdown gap">
 
-        <div class="breakdown-item" :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
+        <div class="breakdown-item2" :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
           v-for="item in devices.breakdown" :key="item.type">
           <img :src="item.icon" alt="park" class="breakdown-icon2" />
           <div :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']">
@@ -67,7 +67,7 @@
     <div class="stat-card">
       <div class="title-wrapper">
         <div class="section-header">
-          <h3 class="section-title">实时进出车辆统计</h3>
+          <div class="section-title">实时进出车辆统计</div>
           <div class="chart-info">
             <!-- <span class="last-updated">最后更新: {{ lastUpdated }}</span> -->
             <div class="chart-legend">
@@ -864,32 +864,14 @@ export default {
 }
 
 .section-title {
-  font-size: 14pt;
-  font-weight: bold;
-
-  margin: 0;
-  padding: 0;
-  position: relative;
-  display: inline-block;
-  /* 文字渐变效果：从 #FAFCFD 到 #C3CDD5 */
-  background: linear-gradient(180deg, #fafcfd 50%, #c3cdd5 50%);
+  background: linear-gradient(180deg, #fafcfd 29.64%, #c3cdd5 72.75%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  /* 每个文字的单独投影效果：向下偏移，集中在底部 */
-  /* 注意：text-shadow 在透明文字上仍然有效，会在文字轮廓周围渲染 */
-  text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */
-    0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */
-    0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */
-    0 4px 10px #78c4fe,
-    /* 第四层投影：更深向下 */
-    0 0 0 #78c4fe,
-    /* 蓝色发光效果 */
-    0 0 0 rgba(120, 196, 254, 0.6);
-  /* 柔和的蓝色发光 */
+  text-fill-color: transparent;
+  text-shadow: 0 4px 8px rgba(120, 196, 254, .5);
+  font-family: 'PangMenZhengDao1', system-ui;
+  font-size: 26px;
 }
 
 .gap {
@@ -941,7 +923,7 @@ export default {
   border: 1px solid;
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
   border-image-slice: 1;
-  padding: 15px;
+  padding: 20px;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -1003,8 +985,17 @@ export default {
 .breakdown-item {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 0 0 calc(50% - 5px);
+  min-width: 0;
+}
+
+.breakdown-item2 {
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 10px;
   flex: 0 0 calc(50% - 5px);
   min-width: 0;
 }

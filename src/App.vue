@@ -9,7 +9,7 @@
 
     <!-- 全屏时的退出按钮 (悬浮) -->
     <div class="map-controls-overlay" v-if="isMapTop">
-      <img :src="smallImg" alt="退出全屏" @click="setMapLayer(false)" />
+      <img :src="smallImg" alt="退出全屏" @click="setMapLayer(false)" class="mode-toggle" />
     </div>
 
     <!-- 头部区域 -->
@@ -28,8 +28,11 @@
       <!-- 中间区域容器 -->
       <div class="center-area">
         <Filter @search="handleDeptSearch" />
-        <!-- 中间底部：图表区域 -->
-        <BottomPanel :selected-dept-id="selectedDeptId" @toggle-map-layer="setMapLayer" />
+        <!-- 中间底部：图表区域 
+          -->
+
+        <BottomPanel :selected-dept-id="selectedDeptId" :is-map-top="isMapTop" @toggle-map-layer="setMapLayer" />
+
       </div>
 
       <!-- 右侧面板 -->
@@ -131,14 +134,19 @@ export default {
 .map-controls-overlay {
   position: absolute;
   /* 尽量与 BottomPanel 中的按钮位置接近 */
-  bottom: 26%;
-  right: 22%;
+  bottom: 0;
+  left: 20%;
   z-index: 10000;
   cursor: pointer;
+  width: 60%;
+  padding: 0 80px 20px;
+  display: flex;
+  justify-content: flex-end;
+
 }
 
 /* 笔记本等较小屏幕自适应调整退出按钮位置 */
-@media (max-width: 1536px),
+/* @media (max-width: 1536px),
 (max-height: 900px) {
   .map-controls-overlay {
     bottom: 25%;
@@ -149,7 +157,7 @@ export default {
     width: 24px;
     height: auto;
   }
-}
+} */
 
 /* 确保主内容在默认情况下在地图之上 */
 .main-content,
@@ -163,6 +171,11 @@ header {
   bottom: 0;
   left: 0;
   width: 100%;
+}
+
+.mode-toggle {
+  width: 32px;
+
 }
 
 .main-content {

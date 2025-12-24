@@ -280,7 +280,7 @@ export default {
 }
 
 .chart-container {
-  width: 100%; 
+  width: 100%;
   height: 100%;
 }
 
@@ -333,7 +333,7 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小 */
-@media (max-width: 1280px), (max-height: 900px) {
+/* @media (max-width: 1280px), (max-height: 900px) {
   .chart-container {
     min-height: 120px;
     min-width: 120px;
@@ -359,6 +359,5 @@ export default {
   .legend-label {
     font-size: 10px;
   }
-}
+} */
 </style>
-

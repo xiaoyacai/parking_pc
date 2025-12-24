@@ -67,28 +67,37 @@
     <div class="stat-card">
       <div class="title-wrapper">
         <div class="section-header">
-          <h3 class="section-title">实时监控画面</h3>
-          <p class="view-more-link">查看更多</p>
+          <h3 class="section-title">实时进出车辆统计</h3>
+          <div class="chart-info">
+            <!-- <span class="last-updated">最后更新: {{ lastUpdated }}</span> -->
+            <div class="chart-legend">
+              <div class="legend-item">
+                <span class="legend-dot entering"></span>
+                <span class="legend-label">进场车辆</span>
+              </div>
+              <div class="legend-item">
+                <span class="legend-dot exiting"></span>
+                <span class="legend-label">出场车辆</span>
+              </div>
+            </div>
+          </div>
+
         </div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
 
-      <div class="stat-breakdown">
 
-        <div class="breakdown-item" v-for="item in parkingLots.breakdown" :key="item.type">
-          <img :src="item.icon" alt="park" class="breakdown-icon" />
-          <div>
-            <p class="breakdown-label">{{ item.label }}</p>
-            <p class="breakdown-value">{{ item.value }}</p>
-          </div>
-        </div>
+      <div class="chart-container">
+        <div ref="chartRef" class="chart-area"></div>
       </div>
+
     </div>
   </div>
 </template>
 
 <script>
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import * as echarts from 'echarts';
 import park2 from '../assets/images/park2.png';
 import park3 from '../assets/images/park3.png';
 import park4 from '../assets/images/park4.png';
@@ -104,7 +113,7 @@ import redius1 from '../assets/images/1.png';
 import redius2 from '../assets/images/2.png';
 import redius3 from '../assets/images/3.png';
 import redius4 from '../assets/images/4.png';
-import { getDashboardData, getSpaceSummary, getDeviceSummary } from '../api/bigscreen';
+import { getDashboardData, getSpaceSummary, getDeviceSummary, getRealtime } from '../api/bigscreen';
 export default {
   name: 'LeftPanel',
   props: {
@@ -352,6 +361,336 @@ export default {
         ? { deptId: props.selectedDeptId }
         : undefined;
 
+    const chartRef = ref(null);
+    let chartInstance = null;
+    const lastUpdated = ref('');
+    const chartData = ref([]);
+    let realtimeTimer = null;
+
+    const updateLastUpdated = () => {
+      const now = new Date();
+      lastUpdated.value = now.toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    };
+
+    const formatTimeLabel = (value, index) => {
+      if (typeof value === 'number') {
+        return `${value.toString().padStart(2, '0')}:00`;
+      }
+      if (typeof value === 'string' && value.trim() !== '') {
+        return value;
+      }
+      const hour = index.toString().padStart(2, '0');
+      return `${hour}:00`;
+    };
+
+    const normalizeRealtimeData = source => {
+      const result = [];
+      if (!source) return result;
+
+      const resolveArray = arr => {
+        arr.forEach((item, index) => {
+          const entering =
+            item.entering ?? item.enterCount ?? item.enter ?? item.inCount ?? item.in ?? 0;
+          const exiting =
+            item.exiting ?? item.exitCount ?? item.exit ?? item.outCount ?? item.out ?? 0;
+          const time = item.time ?? item.hour ?? item.timestamp ?? item.timeLabel ?? item.timeStr;
+          result.push({
+            label: formatTimeLabel(time, index),
+            entering: Number(entering) || 0,
+            exiting: Number(exiting) || 0,
+          });
+        });
+      };
+
+      if (Array.isArray(source)) {
+        resolveArray(source);
+      } else if (Array.isArray(source.records)) {
+        resolveArray(source.records);
+      } else if (Array.isArray(source.list)) {
+        resolveArray(source.list);
+      } else {
+        const enteringArray = Array.isArray(source.entering)
+          ? source.entering
+          : Array.isArray(source.enter)
+            ? source.enter
+            : Array.isArray(source.inCount)
+              ? source.inCount
+              : null;
+        const exitingArray = Array.isArray(source.exiting)
+          ? source.exiting
+          : Array.isArray(source.exit)
+            ? source.exit
+            : Array.isArray(source.outCount)
+              ? source.outCount
+              : null;
+        const timeArray = Array.isArray(source.times)
+          ? source.times
+          : Array.isArray(source.hours)
+            ? source.hours
+            : Array.isArray(source.time)
+              ? source.time
+              : null;
+
+        if (enteringArray && exitingArray) {
+          const length = Math.min(
+            enteringArray.length,
+            exitingArray.length,
+            timeArray ? timeArray.length : Infinity
+          );
+          for (let i = 0; i < length; i++) {
+            result.push({
+              label: formatTimeLabel(timeArray ? timeArray[i] : i, i),
+              entering: Number(enteringArray[i]) || 0,
+              exiting: Number(exitingArray[i]) || 0,
+            });
+          }
+        }
+      }
+
+      return result;
+    };
+
+    const shouldUseMockRealtime =
+      import.meta.env.VITE_MOCK_REALTIME === 'true' || import.meta.env.DEV;
+
+    const WINDOW_HOURS = 6;
+
+    const createMockRealtimeData = (points = 24) => {
+      const now = new Date();
+      const result = [];
+
+      const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
+      for (let i = points - 1; i >= 0; i--) {
+        const time = new Date(now.getTime() - i * 60 * 60 * 1000);
+        const hour = time.getHours().toString().padStart(2, '0');
+        const wave = (Math.sin((points - i) / 2) + 1) / 2;
+
+        const enteringBase = 10 + wave * 40;
+        const exitingBase = 8 + (1 - wave) * 35;
+        const entering = clamp(Math.round(enteringBase + Math.random() * 12 - 6), 0, 99);
+        const exiting = clamp(Math.round(exitingBase + Math.random() * 12 - 6), 0, 99);
+
+        result.push({
+          label: `${hour}:00`,
+          entering,
+          exiting,
+        });
+      }
+
+      return result;
+    };
+
+    const updateChart = () => {
+      if (!chartInstance || chartData.value.length === 0) return;
+
+      const dataToRender =
+        chartData.value.length > WINDOW_HOURS
+          ? chartData.value.slice(chartData.value.length - WINDOW_HOURS)
+          : chartData.value;
+
+      const enteringData = dataToRender.map(item => item.entering);
+      const exitingData = dataToRender.map(item => item.exiting);
+      const hours = dataToRender.map(item => item.label);
+      const maxVal = Math.max(...enteringData, ...exitingData, 0);
+      const yAxisMax = maxVal === 0 ? 10 : Math.ceil((maxVal * 1.2) / 10) * 10;
+
+      chartInstance.setOption({
+        backgroundColor: 'transparent',
+        grid: {
+          left: '2%',
+          right: '4%',
+          bottom: '8%',
+          top: '10%',
+          containLabel: true,
+        },
+        xAxis: {
+          type: 'category',
+          boundaryGap: false,
+          data: hours,
+          axisLine: {
+            lineStyle: {
+              color: 'rgba(255, 255, 255, 0.3)',
+            },
+          },
+          axisTick: {
+            show: false,
+          },
+          axisLabel: {
+            color: '#ccc',
+            fontSize: 10,
+            interval: 0,
+            hideOverlap: true,
+            margin: 6,
+            formatter: value => value,
+          },
+          splitLine: {
+            show: false,
+          },
+        },
+        yAxis: {
+          type: 'value',
+          max: yAxisMax,
+          splitNumber: 4,
+          axisLine: {
+            show: false,
+          },
+          axisLabel: {
+            color: '#ccc',
+            fontSize: 10,
+            margin: 6,
+          },
+          splitLine: {
+            lineStyle: {
+              color: 'rgba(255, 255, 255, 0.1)',
+              type: 'dashed',
+            },
+          },
+        },
+        series: [
+          {
+            name: '进场车辆',
+            type: 'line',
+            smooth: true,
+            symbol: 'none',
+            lineStyle: {
+              width: 1.5,
+              color: '#40e0ff',
+            },
+            itemStyle: {
+              color: '#40e0ff',
+              borderColor: '#fff',
+              borderWidth: 1,
+            },
+            areaStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  {
+                    offset: 0,
+                    color: 'rgba(64, 224, 255, 0.3)',
+                  },
+                  {
+                    offset: 1,
+                    color: 'rgba(64, 224, 255, 0.05)',
+                  },
+                ],
+              },
+            },
+            data: enteringData,
+            emphasis: {
+              focus: 'series',
+            },
+          },
+          {
+            name: '出场车辆',
+            type: 'line',
+            smooth: true,
+            symbol: 'none',
+            lineStyle: {
+              width: 1.5,
+              color: '#00ff88',
+            },
+            itemStyle: {
+              color: '#00ff88',
+              borderColor: '#fff',
+              borderWidth: 1,
+            },
+            areaStyle: {
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  {
+                    offset: 0,
+                    color: 'rgba(0, 255, 136, 0.3)',
+                  },
+                  {
+                    offset: 1,
+                    color: 'rgba(0, 255, 136, 0.05)',
+                  },
+                ],
+              },
+            },
+            data: exitingData,
+            emphasis: {
+              focus: 'series',
+            },
+          },
+        ],
+        tooltip: {
+          trigger: 'axis',
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          borderColor: 'rgba(64, 224, 255, 0.5)',
+          borderWidth: 1,
+          textStyle: {
+            color: '#fff',
+          },
+          axisPointer: {
+            type: 'cross',
+            lineStyle: {
+              color: 'rgba(64, 224, 255, 0.5)',
+            },
+          },
+        },
+        legend: {
+          show: false,
+        },
+        animation: true,
+        animationDuration: 1000,
+        animationEasing: 'cubicOut',
+      });
+    };
+
+    const initChart = () => {
+      if (!chartRef.value) return;
+      chartInstance = echarts.init(chartRef.value);
+      updateChart();
+    };
+
+    const handleResize = () => {
+      if (chartInstance) chartInstance.resize();
+    };
+
+    const fetchRealtimeData = async () => {
+      try {
+        const res = parseApiResponse(await getRealtime(buildParams()));
+        if (res && res.code === 200) {
+          const normalized = normalizeRealtimeData(res.data);
+          if (normalized.length > 0) {
+            chartData.value = normalized;
+            updateLastUpdated();
+          } else if (shouldUseMockRealtime) {
+            chartData.value = createMockRealtimeData();
+            updateLastUpdated();
+          }
+        } else if (shouldUseMockRealtime) {
+          chartData.value = createMockRealtimeData();
+          updateLastUpdated();
+        }
+      } catch (error) {
+        console.error('获取实时进出数据失败:', error);
+        if (shouldUseMockRealtime) {
+          chartData.value = createMockRealtimeData();
+          updateLastUpdated();
+        }
+      }
+    };
+
     const fetchAll = async () => {
       try {
         const params = buildParams();
@@ -386,12 +725,36 @@ export default {
       }
     };
 
-    onMounted(fetchAll);
+    onMounted(() => {
+      fetchAll();
+      nextTick(() => initChart());
+      fetchRealtimeData();
+      realtimeTimer = setInterval(fetchRealtimeData, 30000);
+      window.addEventListener('resize', handleResize);
+    });
+
+    onUnmounted(() => {
+      if (realtimeTimer) clearInterval(realtimeTimer);
+      window.removeEventListener('resize', handleResize);
+      if (chartInstance) {
+        chartInstance.dispose();
+        chartInstance = null;
+      }
+    });
+
+    watch(
+      chartData,
+      () => {
+        updateChart();
+      },
+      { deep: true }
+    );
 
     watch(
       () => props.selectedDeptId,
       () => {
         fetchAll();
+        fetchRealtimeData();
       }
     );
 
@@ -402,6 +765,8 @@ export default {
       parkingSpacesRedius,
       devices,
       videos,
+      chartRef,
+      lastUpdated,
     };
   },
 };
@@ -426,10 +791,51 @@ export default {
   align-items: center;
 }
 
+.chart-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.last-updated {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #ccc;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend-dot.entering {
+  background: #40e0ff;
+  box-shadow: 0 0 8px rgba(64, 224, 255, 0.6);
+}
+
+.legend-dot.exiting {
+  background: #00ff88;
+  box-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
+}
+
 .title-top {
   position: relative;
   display: inline-block;
   width: 100%;
+  padding-bottom: 12px;
   flex-shrink: 0;
   /* 标题区域不收缩 */
 }
@@ -440,25 +846,25 @@ export default {
   width: 100%;
   flex-shrink: 0;
   /* 标题区域不收缩 */
-  margin-bottom: 10px;
+  padding-bottom: 10px;
 }
 
 .breakdown-item-content {
   flex: 1;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
 
 /* 让 sensors 类型的 breakdown-item 撑满整行 */
 .breakdown-item-full-width {
-  grid-column: 1 / -1;
-  /* 跨越所有列，撑满整行 */
-  width: 100%;
+  flex: 0 0 100%;
+  justify-content: center;
 }
 
 .section-title {
-  font-size: 18px;
+  font-size: 14pt;
   font-weight: bold;
 
   margin: 0;
@@ -487,11 +893,19 @@ export default {
 }
 
 .gap {
-  gap: 5px !important;
+  gap: 1px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
 }
 
 .title-left {
+  position: absolute;
   width: 100%;
+  bottom: 0;
+  left: 0;
+
 }
 
 .stat-card {
@@ -507,13 +921,13 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 10px 0;
+  margin-bottom: 5px;
   flex-shrink: 0;
   /* 头部区域不收缩 */
 }
 
 .stat-value {
-  font-size: 18px;
+  font-size: 18pt;
   font-weight: bold;
   color: #4dd700;
   /* text-shadow: 0 0 15px rgba(0, 255, 136, 0.8); */
@@ -527,13 +941,39 @@ export default {
   border: 1px solid;
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
   border-image-slice: 1;
-  padding: 20px;
+  padding: 15px;
   position: relative;
   flex: 1;
   min-height: 0;
   /* 允许收缩 */
   overflow: hidden;
   /* 防止内容溢出 */
+}
+
+.stat-breakdown.chart-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 12px 12px 8px;
+}
+
+.chart-container {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
+}
+
+.chart-area {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
+  border-image-slice: 1;
+
 }
 
 .reduis-icon {
@@ -563,36 +1003,49 @@ export default {
 .breakdown-item {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: flex-start;
+  gap: 8px;
+  flex: 0 0 calc(50% - 5px);
+  min-width: 0;
+}
+
+.breakdown-item-full-width {
+  flex: 0 0 100%;
+  justify-content: center;
 }
 
 .breakdown-icon {
-  width: 35px;
+  width: 50px;
 }
 
 .breakdown-icon2 {
-  width: 40px;
+  width: 60px;
+  height: 61px;
 }
 
 .breakdown-label {
-  font-size: 14px;
+  font-size: 14pt;
   color: #ffffff;
 }
 
 .breakdown-value2 {
-  font-size: 16px;
+  font-size: 18pt;
   font-weight: bold;
   color: #ffffff;
 }
 
 .breakdown-value {
-  font-size: 14px;
+  font-size: 18pt;
   font-weight: bold;
   color: #0784ea;
 }
 
+.legend-label {
+  font-size: 12pt;
+}
+
 /* 笔记本等较小屏幕自适应缩小（例如 1272x602） */
-@media (max-width: 1280px),
+/* @media (max-width: 1280px),
 (max-height: 900px) {
   .left-panel {
     gap: 8px;
@@ -642,5 +1095,15 @@ export default {
   .view-more-link {
     font-size: 12px;
   }
-}
+
+  .chart-info {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .chart-area {
+    border-radius: 6px;
+  }
+} */
 </style>

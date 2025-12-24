@@ -382,8 +382,13 @@ export default {
   color: #fff;
 }
 
+.right-box-label {
+  font-size: 12pt;
+}
+
 .right-box-icon {
-  width: 25px;
+  width: 33px;
+  height: 42px;
 }
 
 .display-box {
@@ -434,7 +439,7 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小 */
-@media (max-width: 1280px),
+/* @media (max-width: 1280px),
 (max-height: 900px) {
   .filter-container {
     gap: 6px;
@@ -497,5 +502,5 @@ export default {
   .right-box-icon {
     width: 20px;
   }
-}
+} */
 </style>

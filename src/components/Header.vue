@@ -15,6 +15,7 @@
 
 <script>
 import { ref, onMounted, onUnmounted } from 'vue';
+import { getRemoteWeather } from '../api/weather';
 
 export default {
   name: 'Header',
@@ -25,6 +26,8 @@ export default {
     const currentDate = ref('');
     const currentTime = ref('');
     let timer = null;
+    let weatherTimer = null;
+    let weatherInFlight = false;
 
     const updateDateTime = () => {
       const now = new Date();
@@ -38,14 +41,82 @@ export default {
       });
     };
 
+    const normalizeTemperature = value => {
+      if (value === undefined || value === null) return null;
+      const str = String(value).trim();
+      if (!str) return null;
+      if (/℃|°C/.test(str)) return str.replace('°C', '℃');
+      const num = Number(str);
+      if (Number.isFinite(num)) return `${num}℃`;
+      return str;
+    };
+
+    const pickFirst = (obj, keys) => {
+      if (!obj || typeof obj !== 'object') return undefined;
+      for (const key of keys) {
+        const v = obj[key];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+      }
+      return undefined;
+    };
+
+    const applyWeatherResponse = res => {
+      const candidates = [
+        res,
+        res?.data,
+        res?.data?.data,
+        res?.result,
+        res?.result?.data,
+        res?.payload,
+        res?.payload?.data,
+      ];
+
+      for (const obj of candidates) {
+        const temp = normalizeTemperature(
+          pickFirst(obj, ['temperature', 'temp', 'tmp', 't', 'wendu', 'tempC', 'temp_c'])
+        );
+        if (temp) temperature.value = temp;
+
+        const w = pickFirst(obj, ['weather', 'weatherText', 'text', 'type', 'tq']);
+        if (w) weather.value = String(w);
+
+        const wi = pickFirst(obj, ['wind', 'windText', 'windDirection', 'fengxiang']);
+        const wl = pickFirst(obj, ['windLevel', 'windPower', 'fengli']);
+        if (wi && wl) wind.value = `${wi}${wl}`;
+        else if (wi) wind.value = String(wi);
+        else if (wl) wind.value = String(wl);
+
+        if (temp || w || wi || wl) return;
+      }
+    };
+
+    const refreshWeather = async () => {
+      if (weatherInFlight) return;
+      weatherInFlight = true;
+      try {
+        const res = await getRemoteWeather();
+        applyWeatherResponse(res);
+      } catch (e) {
+        // 保留上次展示值即可
+        console.warn('[weather] fetch failed', e);
+      } finally {
+        weatherInFlight = false;
+      }
+    };
+
     onMounted(() => {
       updateDateTime();
       timer = setInterval(updateDateTime, 1000);
+      refreshWeather();
+      weatherTimer = setInterval(refreshWeather, 10 * 60 * 1000);
     });
 
     onUnmounted(() => {
       if (timer) {
         clearInterval(timer);
+      }
+      if (weatherTimer) {
+        clearInterval(weatherTimer);
       }
     });
 
@@ -63,42 +134,47 @@ export default {
 <style scoped>
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   padding: 0 30px;
   background: url('../assets/images/header.png') no-repeat center center;
   width: 100%;
-  height: 90px;
-  min-height: 90px;
+  height: 10%;
   flex-shrink: 0;
-  padding-bottom: 1%;
+
 }
 
 .header-title {
-  font-family: 'CustomFont', sans-serif;
-  font-size: 36px;
-  font-weight: 300;
-  letter-spacing: 3px;
-  /* 文字渐变效果：从上往下垂直渐变 #fafcfd 到 #7fc4e8 */
-  background: linear-gradient(180deg, #fafcfd 0%, #7fc4e8 100%);
+  width: 33%;
+  display: block;
+  background: linear-gradient(180deg, #ffffff 39.07%, #ffffff 82.25%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  /* 备用颜色（如果渐变不支持时） */
-  color: #fafcfd;
-  text-shadow: 0 0px 2px rgba(255, 255, 255, 0.3),
-    /* 第一层投影：轻微向下 */ 0 0 0 rgba(255, 255, 255, 0.4),
-    /* 第二层投影：中等向下 */ 0 0 0 rgba(255, 255, 255, 0.5),
-    /* 第三层投影：主要向下 */ 0 2px 4px #78c4fe, /* 第四层投影：更深向下 */ 0 0 0 #78c4fe,
-    /* 蓝色发光效果 */ 0 0 0 rgba(120, 196, 254, 0.6); /* 柔和的蓝色发光 */
+  text-fill-color: transparent;
+  text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
+  font-family: 'PangMenZhengDao1', system-ui;
+  font-size: 42px;
+  transform: scale(0.92, 1.1);
+  transform-origin: center;
+  letter-spacing: 8px;
+  text-align: center;
+  margin: 0;
+  /* margin-top: 0.5rem; */
+  position: relative;
+  pointer-events: auto;
+  cursor: pointer;
+  padding-top: 0.6%;
+  font-weight: 200;
+
 }
 
 .weather-info {
   display: flex;
-  align-items: center;
-  font-weight: 600;
-  gap: 2rem;
-  font-size: 16px;
+  padding-top: 0.8%;
+  font-weight: 700;
+  gap: 20px;
+  font-size: 20px;
   color: #ffffff;
 }
 
@@ -148,18 +224,21 @@ export default {
 }
 
 /* 笔记本等较小屏幕（例如 1272x602）高度缩小 */
-@media (max-width: 1280px), (max-height: 900px) {
+/* @media (max-width: 1280px),
+(max-height: 900px) {
   .header {
     height: 50px;
     min-height: 50px;
     padding-bottom: 0;
   }
+
   .header-title {
     font-size: 26px;
   }
+
   .weather-info {
     font-size: 12px;
     gap: 1.2rem;
   }
-}
+} */
 </style>

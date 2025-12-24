@@ -23,6 +23,12 @@ export default defineConfig(({ command, mode }) => {
           changeOrigin: true,
           rewrite: path => path.replace(/^\/api/, ''),
         },
+        '/weather-api': {
+          target: 'http://10.220.111.128:18001',
+          changeOrigin: true,
+          secure: false,
+          rewrite: path => path.replace(/^\/weather-api/, ''),
+        },
       },
     },
   };

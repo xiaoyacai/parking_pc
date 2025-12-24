@@ -25,7 +25,7 @@
       <div class="center-area">
         <Filter />
         <!-- 中间底部：图表区域 -->
-        <BottomPanel @toggle-map-layer="setMapLayer" />
+        <BottomPanel :is-map-top="isMapTop" @toggle-map-layer="setMapLayer" />
       </div>
 
       <!-- 右侧面板 -->
@@ -110,7 +110,7 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应调整退出按钮位置 */
-@media (max-width: 1536px), (max-height: 900px) {
+/* @media (max-width: 1536px), (max-height: 900px) {
   .map-controls-overlay {
     bottom: 25%;
     right: 21%;
@@ -119,7 +119,7 @@ export default {
     width: 24px;
     height: auto;
   }
-}
+} */
 
 /* 确保主内容在默认情况下在地图之上 */
 .main-content,
@@ -127,12 +127,14 @@ header {
   position: relative;
   z-index: 1;
 }
+
 .bottom-img {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
 }
+
 .main-content {
   flex: 1;
   display: flex;
@@ -146,7 +148,7 @@ header {
   pointer-events: none;
 }
 
-.main-content > * {
+.main-content>* {
   /* 左侧面板、中心列、右侧面板自身仍然可以响应事件 */
   pointer-events: auto;
 }
@@ -162,7 +164,7 @@ header {
   pointer-events: none;
 }
 
-.center-area > * {
+.center-area>* {
   /* 仅中间区域内部的实际面板组件继续接收事件（如 Filter、BottomPanel） */
   pointer-events: auto;
 }
@@ -171,6 +173,7 @@ header {
   flex: 1;
   min-height: 0;
 }
+
 .title-container {
   position: absolute;
   top: 0;
@@ -182,12 +185,14 @@ header {
   justify-content: space-between;
   padding: 0 0.5%;
   z-index: 1;
-  pointer-events: none; /* 允许点击穿透 */
+  pointer-events: none;
+  /* 允许点击穿透 */
 }
+
 .title-left,
 .title-right {
   height: 90%;
-  pointer-events: auto; /* 图片区域恢复点击事件 */
+  pointer-events: auto;
+  /* 图片区域恢复点击事件 */
 }
 </style>
-

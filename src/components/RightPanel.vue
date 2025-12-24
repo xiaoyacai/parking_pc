@@ -707,13 +707,15 @@ export default {
 }
 
 .breakdown-icon {
-  width: 35px;
+  width: 42px;
+  height: 42px;
+
 }
 
 .stat-breakdown {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 15px;
+
   background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
   border: 1px solid;
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
@@ -777,7 +779,7 @@ export default {
   width: 100%;
   flex-shrink: 0;
   /* 标题区域不收缩 */
-  margin-bottom: 10px;
+  padding-bottom: 10px;
 }
 
 .right-panel {
@@ -793,7 +795,7 @@ export default {
 }
 
 .section-title {
-  font-size: 18px;
+  font-size: 14pt;
   font-weight: bold;
   /* font-family: "CustomFont"; */
   margin: 0;
@@ -900,10 +902,15 @@ export default {
 
 .title-left {
   width: 100%;
+  position: absolute;
+  bottom: 0;
+  left: 0;
 }
 
 .status-icon {
-  width: 35px;
+  width: 40px;
+  height: 40px;
+
 }
 
 .status-busy {
@@ -1066,7 +1073,7 @@ export default {
 }
 
 /* 笔记本等较小屏幕自适应缩小 */
-@media (max-width: 1280px),
+/* @media (max-width: 1280px),
 (max-height: 900px) {
   .right-panel {
     gap: 8px;
@@ -1125,5 +1132,5 @@ export default {
   .chart-wrapper {
     padding: 10px;
   }
-}
+} */
 </style>

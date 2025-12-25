@@ -73,43 +73,31 @@ export default {
 <style scoped>
 .bottom-panel {
   width: 100%;
+  min-height: 56px;
+  flex-shrink: 0;
   display: flex;
   justify-content: flex-end;
   align-items: center;
-
+  pointer-events: auto;
 }
 
 .bottom-panel-left {
-
-  width: fit-content;
   display: flex;
-  cursor: pointer;
-  gap: 10px;
   align-items: center;
-  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .bottom-panel-left img {
-  width: 28px;
+  width: 2.2vh;
+  min-width: 24px;
+  max-width: 36px;
   height: auto;
+  cursor: pointer;
 }
 
 .bottom-panel-left .mode-toggle {
   width: 32px;
 }
-
-/* @media (max-width: 1280px),
-(max-height: 900px) {
-  .bottom-panel {
-    padding: 8px;
-  }
-
-  .bottom-panel-left img {
-    width: 24px;
-  }
-
-  .bottom-panel-left .mode-toggle {
-    width: 28px;
-  }
-} */
 </style>

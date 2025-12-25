@@ -154,7 +154,7 @@ export default {
   text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
   font-family: 'PangMenZhengDao1', system-ui;
-  font-size: 42px;
+  font-size: 44px;
   transform: scale(1, 0.9);
   transform-origin: center;
   letter-spacing: 8px;
@@ -164,7 +164,7 @@ export default {
   position: relative;
   pointer-events: auto;
   cursor: pointer;
-  padding-top: 0.6%;
+  padding-top: 1%;
 
 
 }
@@ -222,23 +222,4 @@ export default {
   color: #00ff88;
   text-shadow: 0 0 10px rgba(0, 255, 136, 0.6);
 }
-
-/* 笔记本等较小屏幕（例如 1272x602）高度缩小 */
-/* @media (max-width: 1280px),
-(max-height: 900px) {
-  .header {
-    height: 50px;
-    min-height: 50px;
-    padding-bottom: 0;
-  }
-
-  .header-title {
-    font-size: 26px;
-  }
-
-  .weather-info {
-    font-size: 12px;
-    gap: 1.2rem;
-  }
-} */
 </style>

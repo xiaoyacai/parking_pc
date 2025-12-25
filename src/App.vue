@@ -1,48 +1,48 @@
 <template>
-  <div class="app">
-    <!-- 地图背景/前景 -->
-    <MapPanel :class="{ 'map-top': isMapTop }" />
+  <div class="screen-root">
+    <div class="screen" ref="screenRef">
+      <div class="app">
+        <MapPanel :class="{ 'map-top': isMapTop }" />
 
-    <!-- 左右两侧遮罩层（在地图之上，其余组件之下） -->
-    <div class="side-overlay " :style="{ backgroundImage: `url(${backgroundImg})` }"></div>
+        <div class="side-overlay" :style="{ backgroundImage: `url(${backgroundImg})` }"></div>
 
+        <div class="map-controls-overlay" v-if="isMapTop">
+          <img
+            :src="smallImg"
+            alt="Exit fullscreen"
+            class="mode-toggle"
+            @click="setMapLayer(false)"
+          />
+        </div>
 
-    <!-- 全屏时的退出按钮 (悬浮) -->
-    <div class="map-controls-overlay" v-if="isMapTop">
-      <img :src="smallImg" alt="退出全屏" @click="setMapLayer(false)" class="mode-toggle" />
-    </div>
+        <HeaderBar />
 
-    <!-- 头部区域 -->
-    <HeaderBar />
+        <div class="main-content">
+          <div class="title-container">
+            <img :src="borderImg" alt="title-left" class="title-left" />
+            <img :src="borderImg" alt="title-right" class="title-right" />
+          </div>
 
-    <!-- 主内容区域 -->
-    <div class="main-content">
-      <div class="title-container">
-        <img :src="borderImg" alt="title-left" class="title-left" />
-        <img :src="borderImg" alt="title-right" class="title-right" />
+          <LeftPanel :selected-dept-id="selectedDeptId" />
+
+          <div class="center-area">
+            <Filter @search="handleDeptSearch" />
+            <BottomPanel
+              :selected-dept-id="selectedDeptId"
+              :is-map-top="isMapTop"
+              @toggle-map-layer="setMapLayer"
+            />
+          </div>
+
+          <RightPanel :selected-dept-id="selectedDeptId" />
+        </div>
       </div>
-
-      <!-- 左侧面板 -->
-      <LeftPanel :selected-dept-id="selectedDeptId" />
-
-      <!-- 中间区域容器 -->
-      <div class="center-area">
-        <Filter @search="handleDeptSearch" />
-        <!-- 中间底部：图表区域 
-          -->
-
-        <BottomPanel :selected-dept-id="selectedDeptId" :is-map-top="isMapTop" @toggle-map-layer="setMapLayer" />
-
-      </div>
-
-      <!-- 右侧面板 -->
-      <RightPanel :selected-dept-id="selectedDeptId" />
     </div>
   </div>
 </template>
 
 <script>
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import HeaderBar from './components/Header.vue';
 import LeftPanel from './components/LeftPanel.vue';
 import MapPanel from './components/MapPanel.vue';
@@ -50,7 +50,6 @@ import RightPanel from './components/RightPanel.vue';
 import BottomPanel from './components/BottomPanel.vue';
 import Filter from './components/filter.vue';
 
-// 图片通过 import 引入，避免构建路径问题
 import smallImg from './assets/images/small.png';
 import borderImg from './assets/images/border.png';
 import backgroundImg from './assets/images/background.png';
@@ -69,17 +68,58 @@ export default {
     const isMapTop = ref(false);
     const selectedDeptId = ref(null);
 
-    const setMapLayer = top => {
+    const setMapLayer = (top) => {
       isMapTop.value = top;
     };
 
-    const handleDeptSearch = id => {
+    const DESIGN_WIDTH = 1920;
+    const DESIGN_HEIGHT = 1080;
+    const screenRef = ref(null);
+    const SCALE_MODE = 'stretch'; // 'stretch' | 'contain' | 'cover'
+
+    const resizeScreen = () => {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const scaleX = viewportWidth / DESIGN_WIDTH;
+      const scaleY = viewportHeight / DESIGN_HEIGHT;
+
+      if (screenRef.value) {
+        if (SCALE_MODE === 'stretch') {
+          screenRef.value.style.transform = `scale(${scaleX}, ${scaleY})`;
+          screenRef.value.style.left = '0px';
+          screenRef.value.style.top = '0px';
+          return;
+        }
+
+        const scale = SCALE_MODE === 'cover' ? Math.max(scaleX, scaleY) : Math.min(scaleX, scaleY);
+        const scaledWidth = DESIGN_WIDTH * scale;
+        const scaledHeight = DESIGN_HEIGHT * scale;
+        const left = (viewportWidth - scaledWidth) / 2;
+        const top = (viewportHeight - scaledHeight) / 2;
+
+        screenRef.value.style.transform = `scale(${scale})`;
+        screenRef.value.style.left = `${left}px`;
+        screenRef.value.style.top = `${top}px`;
+      }
+    };
+
+    onMounted(() => {
+      resizeScreen();
+      window.addEventListener('resize', resizeScreen);
+    });
+
+    onBeforeUnmount(() => {
+      window.removeEventListener('resize', resizeScreen);
+    });
+
+    const handleDeptSearch = (id) => {
       selectedDeptId.value = id;
     };
 
     return {
       isMapTop,
       setMapLayer,
+      screenRef,
       smallImg,
       borderImg,
       backgroundImg,
@@ -91,16 +131,34 @@ export default {
 </script>
 
 <style scoped>
-.app {
-  height: 100vh;
+.screen-root {
+  position: fixed;
+  inset: 0;
   width: 100vw;
+  height: 100vh;
+  background: #000;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: left top;
+  will-change: transform;
+}
+
+.app {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
   position: relative;
 }
 
-/* 默认地图在底层 */
 :deep(.map-panel) {
   position: absolute;
   top: 0;
@@ -110,12 +168,10 @@ export default {
   z-index: 0;
 }
 
-/* 地图置顶时的样式 */
 :deep(.map-panel.map-top) {
   z-index: 9999;
 }
 
-/* 左右遮罩层，覆盖在地图之上，其余组件之下 */
 .side-overlay {
   width: 100%;
   position: absolute;
@@ -129,11 +185,8 @@ export default {
   background-position: center;
 }
 
-
-/* 全屏退出按钮悬浮样式 */
 .map-controls-overlay {
   position: absolute;
-  /* 尽量与 BottomPanel 中的按钮位置接近 */
   bottom: 0;
   left: 20%;
   z-index: 10000;
@@ -142,24 +195,8 @@ export default {
   padding: 0 80px 20px;
   display: flex;
   justify-content: flex-end;
-
 }
 
-/* 笔记本等较小屏幕自适应调整退出按钮位置 */
-/* @media (max-width: 1536px),
-(max-height: 900px) {
-  .map-controls-overlay {
-    bottom: 25%;
-    right: 21%;
-  }
-
-  .map-controls-overlay img {
-    width: 24px;
-    height: auto;
-  }
-} */
-
-/* 确保主内容在默认情况下在地图之上 */
 .main-content,
 header {
   position: relative;
@@ -175,7 +212,6 @@ header {
 
 .mode-toggle {
   width: 32px;
-
 }
 
 .main-content {
@@ -187,12 +223,10 @@ header {
   padding: 0 20px 20px 20px;
   overflow: hidden;
   gap: 20px;
-  /* 让中间空白区域可以把事件透传到底层地图 */
   pointer-events: none;
 }
 
-.main-content>* {
-  /* 左侧面板、中心列、右侧面板自身仍然可以响应事件 */
+.main-content > * {
   pointer-events: auto;
 }
 
@@ -203,12 +237,10 @@ header {
   min-height: 0;
   gap: 20px;
   justify-content: space-between;
-  /* 中心列整体默认不拦截事件，空白区域透传给地图 */
   pointer-events: none;
 }
 
-.center-area>* {
-  /* 仅中间区域内部的实际面板组件继续接收事件（如 Filter、BottomPanel） */
+.center-area > * {
   pointer-events: auto;
 }
 
@@ -229,13 +261,11 @@ header {
   padding: 0 0.5%;
   z-index: 1;
   pointer-events: none;
-  /* 允许点击穿透 */
 }
 
 .title-left,
 .title-right {
   height: 90%;
   pointer-events: auto;
-  /* 图片区域恢复点击事件 */
 }
 </style>

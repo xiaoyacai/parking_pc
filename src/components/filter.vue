@@ -233,7 +233,7 @@ export default {
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
   border-image-slice: 1;
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: 18px;
   color: #fff;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -247,7 +247,7 @@ export default {
   border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
   border-image-slice: 1;
   padding: 8px 12px;
-  font-size: 14px;
+  font-size: 18px;
   color: #fff;
 
   cursor: pointer;
@@ -438,70 +438,4 @@ export default {
   font-size: 14pt;
   margin-left: auto;
 }
-
-/* 笔记本等较小屏幕自适应缩小 */
-/* @media (max-width: 1280px),
-(max-height: 900px) {
-  .filter-container {
-    gap: 6px;
-    margin-top: 6px;
-  }
-
-  .dropdown-wrapper {
-    gap: 6px;
-  }
-
-  .filter-content {
-    gap: 6px;
-  }
-
-  .dropdown-item {
-    padding: 6px 10px;
-    font-size: 12px;
-    min-width: 120px;
-  }
-
-  .dropdown-option {
-    padding: 8px 10px;
-    font-size: 12px;
-  }
-
-  .display-boxes {
-    gap: 6px;
-    padding: 8px 10px;
-  }
-
-  .display-box {
-    gap: 6px;
-    font-size: 12px;
-  }
-
-  .display-box .value {
-    font-size: 14px;
-  }
-
-  .warning-icon {
-    width: 36px;
-    height: auto;
-  }
-
-  .right-box {
-    gap: 5px;
-    padding: 8px 10px;
-  }
-
-  .right-box p {
-    font-size: 12px;
-    margin: 0;
-  }
-
-  .right-box-item {
-    gap: 5px;
-    font-size: 12px;
-  }
-
-  .right-box-icon {
-    width: 20px;
-  }
-} */
 </style>

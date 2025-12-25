@@ -3,13 +3,13 @@
     <!-- <img src="../assets/images/border.png" alt="title-left" class="border_img" /> -->
     <!-- 街道停车数据统计 -->
     <div class="title-top">
-      <div class="section-title">街道停车数据统计</div>
+      <div class="section-title first-title">街道停车数据统计</div>
       <img src="../assets/images/line.png" alt="title-left" class="title-left" />
     </div>
     <!-- 公共停车场总数 -->
     <div class="stat-card">
       <div class="stat-header">
-        <div class="section-title">公共停车场总数</div>
+        <div class="section-title ">公共停车场总数</div>
         <div class="stat-value">{{ parkingLots.total }}</div>
       </div>
 
@@ -46,7 +46,7 @@
     <!-- 智慧停车感知设备 -->
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title">智慧停车感知设备</div>
+        <div class="section-title first-title">智慧停车感知设备</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
 
@@ -64,10 +64,10 @@
     </div>
 
     <!-- 实时监控画面 -->
-    <div class="stat-card">
+    <div class="stat-card chart-card">
       <div class="title-wrapper">
         <div class="section-header">
-          <div class="section-title">实时进出车辆统计</div>
+          <div class="section-title first-title">实时进出车辆统计</div>
           <div class="chart-info">
             <!-- <span class="last-updated">最后更新: {{ lastUpdated }}</span> -->
             <div class="chart-legend">
@@ -85,7 +85,6 @@
         </div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
-
 
       <div class="chart-container">
         <div ref="chartRef" class="chart-area"></div>
@@ -507,8 +506,8 @@ export default {
         grid: {
           left: '2%',
           right: '4%',
-          bottom: '8%',
-          top: '10%',
+          bottom: '1%',
+          top: 30,
           containLabel: true,
         },
         xAxis: {
@@ -777,18 +776,20 @@ export default {
   width: 20%;
   display: flex;
   flex-direction: column;
-  overflow-y: hidden;
+  overflow-y: auto;
+  /* 改为 auto，内容过多可滚动 */
   position: relative;
   margin-left: 10px;
   height: 100%;
   gap: 10px;
-  /* 模块之间的间距 */
+
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 5px
 }
 
 .chart-info {
@@ -831,22 +832,25 @@ export default {
   box-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
 }
 
+.title-wrapper,
 .title-top {
   position: relative;
-  display: inline-block;
-  width: 100%;
-  padding-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
   flex-shrink: 0;
-  /* 标题区域不收缩 */
+  /* 不收缩 */
+    margin-bottom: 10px;
 }
 
-.title-wrapper {
+.chart-container {
+  flex: 1 1 auto;
+  /* 占满剩余空间 */
+  min-height: 180px;
+  /* 保证可见 */
   position: relative;
-  display: inline-block;
-  width: 100%;
-  flex-shrink: 0;
-  /* 标题区域不收缩 */
-  padding-bottom: 10px;
+  display: flex;
+  flex-direction: column;
 }
 
 .breakdown-item-content {
@@ -871,9 +875,11 @@ export default {
   text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, .5);
   font-family: 'PangMenZhengDao1', system-ui;
-  font-size: 26px;
+  font-size: 22px;
 }
-
+.first-title{
+   font-size: 26px !important;
+}
 .gap {
   gap: 1px !important;
   display: flex;
@@ -885,18 +891,25 @@ export default {
 .title-left {
   position: absolute;
   width: 100%;
-  bottom: 0;
+  bottom: -5px;
   left: 0;
-
+  
 }
 
 .stat-card {
-  flex: 1;
-  /* 按比例分配，每个模块平均分配高度 */
+  flex: 1 1 auto;
+  /* 可收缩但保留最小高度 */
+
+  /* 最小高度，保证 chart-area 有空间 */
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  /* 允许 flex 子元素收缩 */
+
+}
+
+
+.stat-card.chart-card {
+  flex: 1;
+  min-height: 260px;
 }
 
 .stat-header {
@@ -919,17 +932,18 @@ export default {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 15px;
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
-  border-image-slice: 1;
-  padding: 20px;
-  position: relative;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
-  /* 允许收缩 */
+  /* 避免被 flex 挤扁 */
   overflow: hidden;
   /* 防止内容溢出 */
+  padding: 15px;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg,
+      rgba(135, 198, 244, 0.2) 0%,
+      rgba(135, 198, 244, 0.7) 100%);
+  border-image-slice: 1;
 }
 
 .stat-breakdown.chart-breakdown {
@@ -939,23 +953,25 @@ export default {
   padding: 12px 12px 8px;
 }
 
-.chart-container {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-
-}
-
 .chart-area {
   width: 100%;
   height: 100%;
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
-  border-image-slice: 1;
+  min-height: 180px;
+  /* 保证 flex 父被压缩时图表可见 */
+}
 
+/* chart 渲染区域 */
+.chart-area {
+  width: 100%;
+  flex: 1 1 auto;
+  /* 占满 chart-container */
+  min-height: 180px;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg,
+      rgba(135, 198, 244, 0.2) 0%,
+      rgba(135, 198, 244, 0.7) 100%);
+  border-image-slice: 1;
 }
 
 .reduis-icon {
@@ -982,15 +998,7 @@ export default {
   right: 0;
 }
 
-.breakdown-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  flex: 0 0 calc(50% - 5px);
-  min-width: 0;
-}
-
+.breakdown-item,
 .breakdown-item2 {
   display: flex;
   align-items: center;
@@ -1034,67 +1042,4 @@ export default {
 .legend-label {
   font-size: 12pt;
 }
-
-/* 笔记本等较小屏幕自适应缩小（例如 1272x602） */
-/* @media (max-width: 1280px),
-(max-height: 900px) {
-  .left-panel {
-    gap: 8px;
-  }
-
-  .stat-breakdown {
-    gap: 5px;
-    padding: 12px;
-  }
-
-  .breakdown-item {
-    gap: 4px;
-  }
-
-  .breakdown-icon {
-    width: 24px;
-  }
-
-  .breakdown-icon2 {
-    width: 28px;
-  }
-
-  .breakdown-label {
-    font-size: 12px;
-  }
-
-  .breakdown-value {
-    font-size: 12px;
-  }
-
-  .breakdown-value2 {
-    font-size: 13px;
-  }
-
-  .section-title {
-    font-size: 15px;
-  }
-
-  .stat-header {
-    margin: 0 0 5px;
-  }
-
-  .title-wrapper {
-    margin-bottom: 0;
-  }
-
-  .view-more-link {
-    font-size: 12px;
-  }
-
-  .chart-info {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
-  }
-
-  .chart-area {
-    border-radius: 6px;
-  }
-} */
 </style>

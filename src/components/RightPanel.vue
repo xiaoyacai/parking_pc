@@ -4,7 +4,7 @@
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title">车位热力图</div>
+        <div class="section-title first-title">车位热力图</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-breakdown">
@@ -14,7 +14,7 @@
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title">车位使用情况</div>
+        <div class="section-title first-title">车位使用情况</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-header">
@@ -52,7 +52,7 @@
     <!-- 泊车位平均时长 -->
     <div class="stat-card stat-card-large">
       <div class="title-wrapper">
-        <div class="section-title">泊车位平均时长</div>
+        <div class="section-title first-title">泊车位平均时长</div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="chart-wrapper">
@@ -702,59 +702,88 @@ export default {
 .breakdown-item {
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+/* 图标 */
+.breakdown-icon,
+.status-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.status-list {
+  flex: 1 1 auto;
+  display: flex;
   justify-content: space-around;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg,
+      rgba(135, 198, 244, 0.2) 0%,
+      rgba(135, 198, 244, 0.7) 100%);
+  border-image-slice: 1;
+  overflow: hidden;
 
 }
 
-.breakdown-icon {
-  width: 42px;
-  height: 42px;
+.chart-wrapper,
+.stat-breakdown {
+  flex: 1 1 auto;
+  /* 占满剩余空间 */
+  min-height: 180px;
+  /* 保证可见 */
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
+  border: 1px solid;
+  border-image-source: linear-gradient(180deg,
+      rgba(135, 198, 244, 0.2) 0%,
+      rgba(135, 198, 244, 0.7) 100%);
+  border-image-slice: 1;
+  overflow: hidden;
+}
 
+.chart-wrapper {
+  flex: 1 1 auto;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
 }
 
 .stat-breakdown {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  min-height: 180px;
+  flex: 1 1 auto;
+}
 
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
-  border-image-slice: 1;
-  padding: 15px;
-  position: relative;
-  flex: 1;
-  /* 让内容区域填充剩余空间 */
-  min-height: 0;
-  /* 允许收缩 */
+.stat-card {
+  flex: 1 1 auto;
+  /* 可以收缩，但有最小高度 */
+
+  /* 保证图表或内容可见 */
+  display: flex;
+  flex-direction: column;
+
+
+
+
   overflow: hidden;
   /* 防止内容溢出 */
 }
 
-.chart-wrapper {
-  flex: 1;
-  min-height: 0;
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
-  border-image-slice: 1;
-  padding: 15px;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-
-.stat-card {
-  flex: 1;
-  /* 按比例分配，每个模块平均分配高度 */
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  /* 允许 flex 子元素收缩 */
-}
-
+/* 大卡片，比如泊车位平均时长 */
 .stat-card-large {
-  flex: 1.6;
-  /* 泊车位平均时长卡片占更大的高度比例 */
+  flex: 1.6 1 0;
+  /* 占比更大 */
+  min-height: 300px;
 }
 
 .stat-header {
@@ -779,19 +808,21 @@ export default {
   width: 100%;
   flex-shrink: 0;
   /* 标题区域不收缩 */
-  padding-bottom: 10px;
+    margin-bottom: 10px;
 }
 
 .right-panel {
   width: 20%;
   display: flex;
   flex-direction: column;
-  overflow-y: hidden;
-  overflow-x: hidden;
-  position: relative;
+  gap: 10px;
+  /* 卡片间距 */
+  overflow-y: auto;
+  /* 内容过多可滚动 */
   margin-right: 10px;
   height: 100%;
-  gap: 10px;
+  position: relative;
+  padding-bottom: 10px;
 }
 
 .section-title {
@@ -802,7 +833,11 @@ export default {
   text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, .5);
   font-family: 'PangMenZhengDao1', system-ui;
-  font-size: 26px;
+  font-size: 22px;
+}
+
+.first-title{
+  font-size: 26px !important;
 }
 
 .heatmap-container {
@@ -857,23 +892,7 @@ export default {
   font-weight: 500;
 }
 
-.status-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 15px;
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(180deg, rgba(135, 198, 244, .2) 0%, rgba(135, 198, 244, .7) 100%);
-  border-image-slice: 1;
-  padding: 10px;
-  position: relative;
-  flex: 1;
-  /* 让内容区域填充剩余空间 */
-  min-height: 0;
-  /* 允许收缩 */
-  overflow: hidden;
-  /* 防止内容溢出 */
-}
+
 
 .status-item {
   display: flex;
@@ -885,15 +904,10 @@ export default {
 .title-left {
   width: 100%;
   position: absolute;
-  bottom: 0;
+  bottom: -5px;
   left: 0;
 }
 
-.status-icon {
-  width: 40px;
-  height: 40px;
-
-}
 
 .status-busy {
   background: #ff4444;
@@ -917,14 +931,10 @@ export default {
   align-items: center;
 }
 
-.status-label {
-  flex: 1;
-  font-size: 14pt;
-  color: #ffffff;
-}
-
+.status-label,
 .breakdown-label {
   font-size: 14pt;
+  color: #ffffff;
 }
 
 .status-value {
@@ -1057,66 +1067,4 @@ export default {
 .legend-text {
   flex: 1;
 }
-
-/* 笔记本等较小屏幕自适应缩小 */
-/* @media (max-width: 1280px),
-(max-height: 900px) {
-  .right-panel {
-    gap: 8px;
-  }
-
-  .stat-breakdown {
-    gap: 5px;
-    padding: 10px;
-  }
-
-  .breakdown-item {
-    gap: 4px;
-  }
-
-  .breakdown-icon {
-    width: 26px;
-  }
-
-  .breakdown-label {
-    font-size: 12px;
-  }
-
-  .status-list {
-    gap: 10px;
-    padding: 8px;
-  }
-
-  .status-item {
-    gap: 4px;
-  }
-
-  .status-icon {
-    width: 28px;
-  }
-
-  .status-label {
-    font-size: 12px;
-  }
-
-  .status-value {
-    font-size: 14px;
-  }
-
-  .section-title {
-    font-size: 15px;
-  }
-
-  .stat-header {
-    margin: 0 0 5px 0;
-  }
-
-  .title-wrapper {
-    margin-bottom: 0;
-  }
-
-  .chart-wrapper {
-    padding: 10px;
-  }
-} */
 </style>

@@ -79,7 +79,8 @@ export default {
   height: 100vh;
   width: 100vw;
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  align-items: center;
   background: linear-gradient(135deg, #0a0e1a 0%, #1a1f2e 100%);
   position: relative;
 }

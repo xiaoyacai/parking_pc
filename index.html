@@ -30,6 +30,25 @@
           var href = window.location && window.location.href ? window.location.href : '';
           console.log('[SSO] bootstrap: incoming href =', href);
 
+          // 优先检查本地是否已有有效的 token
+          var existingToken = localStorage.getItem('auth_token') || localStorage.getItem('Admin-Token');
+          if (existingToken) {
+            console.log('[SSO] bootstrap: 本地已有 token,跳过 SSO 登录');
+
+            // 如果 URL 中有 code 参数,清除它以避免刷新时重复使用
+            var url = new URL(href);
+            var code = url.searchParams.get('code');
+            if (code) {
+              console.log('[SSO] bootstrap: 清除 URL 中的 code 参数');
+              url.searchParams.delete('code');
+              // 使用 replaceState 清除 code,不会触发页面刷新
+              window.history.replaceState({}, document.title, url.toString());
+            }
+
+            window.__SSO_DEBUG_RESULT__ = { ok: true, reason: 'has_local_token' };
+            return;
+          }
+
           var url = new URL(href);
           // 从 URL 里读取 code 参数
           var code = url.searchParams.get('code');
@@ -85,10 +104,24 @@
 
                 try {
                   // 同时写入 localStorage，供前端兜底读取
+                  // 统一存储为 auth_token,供前端读取
+                  localStorage.setItem('auth_token', backendToken);
                   localStorage.setItem('Admin-Token', backendToken);
                   localStorage.setItem('SSO_BACK_TOKEN', backendToken);
                 } catch (e) {
                   console.warn('[SSO] bootstrap: localStorage save failed', e);
+                }
+
+                // 清除 URL 中的 code 参数,避免刷新时重复使用
+                try {
+                  var currentUrl = new URL(window.location.href);
+                  if (currentUrl.searchParams.has('code')) {
+                    console.log('[SSO] bootstrap: 清除 URL 中的 code 参数');
+                    currentUrl.searchParams.delete('code');
+                    window.history.replaceState({}, document.title, currentUrl.toString());
+                  }
+                } catch (e) {
+                  console.warn('[SSO] bootstrap: 清除 code 参数失败', e);
                 }
 
                 // 不再修改地址栏，也不再强制跳转路由，直接让应用按当前 URL 正常加载

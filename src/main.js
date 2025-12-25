@@ -6,22 +6,29 @@ import { login } from './api/bigscreen';
 
 async function bootstrap() {
   try {
-    // 优先从本地获取 SSO 登录后写入的后端令牌
-    const ssoBackToken = localStorage.getItem('SSO_BACK_TOKEN');
+    // 检查是否有 auth_token (SSO 已在 index.html 中处理并存储)
+    const authToken = localStorage.getItem('auth_token');
 
-    if (!ssoBackToken) {
-      console.warn('未在 localStorage 中找到 SSO_BACK_TOKEN，跳过自动登录');
-    } else {
-      // 约定：把 SSO_BACK_TOKEN 作为参数传给后端，由后端校验/换取真正的接口 token
-      const res = await login({
-        ssoToken: ssoBackToken,
-      });
+    if (!authToken) {
+      console.warn('未找到 auth_token,可能需要重新登录');
 
-      if (res && res.token) {
-        localStorage.setItem('auth_token', res.token);
-      } else {
-        console.warn('基于 SSO_BACK_TOKEN 登录成功但未返回 token:', res);
+      // 可选:尝试使用 SSO_BACK_TOKEN 进行一次登录
+      const ssoBackToken = localStorage.getItem('SSO_BACK_TOKEN');
+      if (ssoBackToken) {
+        console.log('尝试使用 SSO_BACK_TOKEN 进行登录');
+        const res = await login({
+          ssoToken: ssoBackToken,
+        });
+
+        if (res && res.token) {
+          localStorage.setItem('auth_token', res.token);
+          console.log('使用 SSO_BACK_TOKEN 登录成功');
+        } else {
+          console.warn('基于 SSO_BACK_TOKEN 登录失败:', res);
+        }
       }
+    } else {
+      console.log('auth_token 已存在,跳过自动登录');
     }
   } catch (error) {
     console.error('自动登录失败:', error);

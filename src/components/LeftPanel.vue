@@ -3,16 +3,22 @@
     <!-- <img src="../assets/images/border.png" alt="title-left" class="border_img" /> -->
     <!-- 街道停车数据统计 -->
     <div class="title-top">
-      <div class="section-title first-title">街道停车数据统计</div>
+      <div class="title-content">
+        <img :src="jiedao" alt="" />
+        <div class="section-title first-title">街道停车数据统计</div>
+      </div>
       <img src="../assets/images/line.png" alt="title-left" class="title-left" />
     </div>
     <!-- 公共停车场总数 -->
     <div class="stat-card">
       <div class="stat-header">
-        <div class="section-title ">公共停车场总数</div>
+        <div class="title-content">
+          <img :src="erji" alt="" />
+          <div class="section-title ">公共停车场总数</div>
+        </div>
         <div class="stat-value">{{ parkingLots.total }}</div>
-      </div>
 
+      </div>
       <div class="stat-breakdown">
 
         <div class="breakdown-item" v-for="item in parkingLots.breakdown" :key="item.type">
@@ -27,7 +33,9 @@
     <!-- 公共泊车位总数 -->
     <div class="stat-card">
       <div class="stat-header">
-        <div class="section-title">公共泊车位总数</div>
+        <div class="title-content"> <img :src="erji" alt="" />
+          <div class="section-title">公共泊车位总数</div>
+        </div>
         <div class="stat-value">{{ parkingSpaces.total }}</div>
       </div>
 
@@ -46,10 +54,13 @@
     <!-- 智慧停车感知设备 -->
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title first-title">智慧停车感知设备</div>
-        <img src="../assets/images/line.png" alt="title-left" class="title-left" />
-      </div>
+        <div class="title-content">
+          <img :src="ganzhi" alt="" />
 
+          <div class="section-title first-title">智慧停车感知设备</div>
+          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+        </div>
+      </div>
       <div class="stat-breakdown gap">
 
         <div class="breakdown-item2" :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
@@ -67,7 +78,11 @@
     <div class="stat-card chart-card">
       <div class="title-wrapper">
         <div class="section-header">
-          <div class="section-title first-title">实时进出车辆统计</div>
+          <div class="title-content">
+            <img :src="xingzhuang" alt="" />
+
+            <div class="section-title first-title">实时进出车辆统计</div>
+          </div>
           <div class="chart-info">
             <!-- <span class="last-updated">最后更新: {{ lastUpdated }}</span> -->
             <div class="chart-legend">
@@ -112,6 +127,11 @@ import redius1 from '../assets/images/1.png';
 import redius2 from '../assets/images/2.png';
 import redius3 from '../assets/images/3.png';
 import redius4 from '../assets/images/4.png';
+import jiedao from '../assets/images/2k/jiedao2.png';
+import erji from '../assets/images/2k/erji2.png';
+import ganzhi from '../assets/images/2k/ganzhi2.png';
+
+import xingzhuang from '../assets/images/2k/xingzhuang2.png';
 import { getDashboardData, getSpaceSummary, getDeviceSummary, getRealtime } from '../api/bigscreen';
 export default {
   name: 'LeftPanel',
@@ -765,7 +785,12 @@ export default {
       devices,
       videos,
       chartRef,
-      lastUpdated,
+      lastUpdated, jiedao,
+      erji,
+      ganzhi,
+
+      xingzhuang,
+
     };
   },
 };
@@ -805,7 +830,7 @@ export default {
 
 .chart-legend {
   display: flex;
-  gap: 12px;
+  gap: 5px;
 }
 
 .legend-item {
@@ -832,6 +857,15 @@ export default {
   box-shadow: 0 0 8px rgba(0, 255, 136, 0.6);
 }
 
+.title-content {
+  display: flex;
+  align-items: center;
+}
+
+.title-content img {
+  height: 28px;
+}
+
 .title-wrapper,
 .title-top {
   position: relative;
@@ -840,7 +874,7 @@ export default {
   justify-content: flex-start;
   flex-shrink: 0;
   /* 不收缩 */
-    margin-bottom: 10px;
+  margin-bottom: 10px;
 }
 
 .chart-container {
@@ -877,9 +911,11 @@ export default {
   font-family: 'PangMenZhengDao1', system-ui;
   font-size: 22px;
 }
-.first-title{
-   font-size: 26px !important;
+
+.first-title {
+  font-size: 26px !important;
 }
+
 .gap {
   gap: 1px !important;
   display: flex;
@@ -893,7 +929,7 @@ export default {
   width: 100%;
   bottom: -5px;
   left: 0;
-  
+
 }
 
 .stat-card {
@@ -1040,6 +1076,6 @@ export default {
 }
 
 .legend-label {
-  font-size: 12pt;
+  font-size: 14px;
 }
 </style>

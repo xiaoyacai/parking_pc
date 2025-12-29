@@ -132,7 +132,7 @@ export default {
             const dyByIndex = {
               0: -15,
               1: -5,
-              2: -2,
+              2: 10,
               3: -2,
               4: -10,
 
@@ -152,14 +152,14 @@ export default {
               const percent = params.percent + '%';
               return name + '\n' + percent;
             },
-            fontSize: 20,
-            lineHeight: 24,
+            fontSize: 12,
+            lineHeight: 14,
             align: 'left',
           },
           emphasis: {
             label: {
               show: true,
-              fontSize: 17,
+              fontSize: 13,
               fontWeight: '500',
             },
             itemStyle: {
@@ -190,8 +190,8 @@ export default {
               {
                 radius: '55%',
                 label: {
-                  fontSize: 14,
-                  lineHeight: 16,
+                  fontSize: 10,
+                  lineHeight: 12,
                 },
               },
             ],

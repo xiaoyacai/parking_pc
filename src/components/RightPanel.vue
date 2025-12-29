@@ -4,21 +4,31 @@
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title first-title">车位热力图</div>
+        <div class="title-content">
+          <img :src="reli" alt="" />
+          <div class="section-title first-title">车位热力图</div>
+        </div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-breakdown">
-
       </div>
     </div>
 
     <div class="stat-card">
       <div class="title-wrapper">
-        <div class="section-title first-title">车位使用情况</div>
+        <div class="title-content">
+          <img :src="shiyon" alt="" />
+
+          <div class="section-title first-title">车位使用情况</div>
+        </div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="stat-header">
-        <div class="section-title">停车场使用情况</div>
+        <div class="title-content">
+          <img :src="erji" alt="" />
+
+          <div class="section-title">停车场使用情况</div>
+        </div>
       </div>
 
       <div class="status-list">
@@ -34,9 +44,12 @@
     </div>
     <div class="stat-card">
       <div class="stat-header">
-        <div class="section-title">停车位使用情况</div>
-      </div>
+        <div class="title-content">
+          <img :src="erji" alt="" />
 
+          <div class="section-title">停车位使用情况</div>
+        </div>
+      </div>
       <div class="stat-breakdown">
 
         <div class="breakdown-item" v-for="item in parkingSpaceMetrics" :key="item.type">
@@ -52,7 +65,11 @@
     <!-- 泊车位平均时长 -->
     <div class="stat-card stat-card-large">
       <div class="title-wrapper">
-        <div class="section-title first-title">泊车位平均时长</div>
+        <div class="title-content">
+          <img :src="shichang" alt="" />
+
+          <div class="section-title first-title">泊车位平均时长</div>
+        </div>
         <img src="../assets/images/line.png" alt="title-left" class="title-left" />
       </div>
       <div class="chart-wrapper">
@@ -77,6 +94,10 @@ import parking1 from '../assets/images/parking1.png';
 import parking2 from '../assets/images/parking2.png';
 import parking3 from '../assets/images/parking3.png';
 import parking4 from '../assets/images/parking4.png';
+import reli from '../assets/images/2k/reli2.png';
+import shichang from '../assets/images/2k/shichang2.png';
+import shiyon from '../assets/images/2k/shiyon2.png';
+import erji from '../assets/images/2k/erji2.png';
 import { getSpaceUsage, getLotUsage, getAvgDuration } from '../api/bigscreen';
 export default {
   name: 'RightPanel',
@@ -669,6 +690,10 @@ export default {
       durationSegments,
       parkingLotsRedius,
       durationLegend,
+      reli,
+      shichang,
+      shiyon,
+      erji
     };
   },
 };
@@ -748,6 +773,17 @@ export default {
   overflow: hidden;
 }
 
+.title-content {
+  display: flex;
+  align-items: center;
+}
+
+.title-content img {
+  height: 28px;
+
+
+}
+
 .chart-wrapper {
   flex: 1 1 auto;
   min-height: 200px;
@@ -808,7 +844,7 @@ export default {
   width: 100%;
   flex-shrink: 0;
   /* 标题区域不收缩 */
-    margin-bottom: 10px;
+  margin-bottom: 10px;
 }
 
 .right-panel {
@@ -836,7 +872,7 @@ export default {
   font-size: 22px;
 }
 
-.first-title{
+.first-title {
   font-size: 26px !important;
 }
 

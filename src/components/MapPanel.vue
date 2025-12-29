@@ -11,12 +11,283 @@
 
 <script>
 import { onMounted, onUnmounted } from 'vue';
+import czyRings from '../../czy.json';
+import redioParking from '../../redio_parking.json';
 
 export default {
   name: 'MapPanel',
   setup() {
+    const CZY_LOCATE_LAYER_ID = '__czy_locate__';
+    const REDIO_LOCATE_LAYER_ID = '__redio_locate__';
+    const REDIO_RADIALS_LAYER_ID = '__redio_radials__';
+    const HOVER_POPUP_ID = 'hover-layerid';
+
+    let lastCzyLayerIds = [];
+    let czyLayerIdSet = new Set();
+    let lastRedioSegmentLayerIds = [];
+    let redioSegmentLayerIdSet = new Set();
+    let hoverLayerIdSet = new Set();
+    let lastHoverLayerId = null;
+
+    const getHoverDisplayId = (layerId) => {
+      const text = String(layerId ?? '');
+      const match = text.match(/(\d+)\s*$/);
+      if (!match) return text;
+      const digits = match[1];
+      return digits.slice(-3).padStart(3, '0');
+    };
+
+    const rebuildHoverLayerIdSet = () => {
+      hoverLayerIdSet = new Set([...czyLayerIdSet, ...redioSegmentLayerIdSet]);
+    };
+
+    const closeHoverPopupIfNeeded = (WAYZMap) => {
+      if (lastHoverLayerId === null) return;
+      if (WAYZMap && typeof WAYZMap.closePopup === 'function') {
+        WAYZMap.closePopup();
+      }
+      lastHoverLayerId = null;
+    };
+
+    const ensureClosedRing = (ring) => {
+      if (!Array.isArray(ring) || ring.length < 3) return ring;
+      const first = ring[0];
+      const last = ring[ring.length - 1];
+      if (
+        Array.isArray(first) &&
+        Array.isArray(last) &&
+        first.length >= 2 &&
+        last.length >= 2 &&
+        first[0] === last[0] &&
+        first[1] === last[1]
+      ) {
+        return ring;
+      }
+      return [...ring, first];
+    };
+
+    const getCzyEntries = () => {
+      if (!czyRings || typeof czyRings !== 'object') return [];
+      return Object.entries(czyRings)
+        .filter(([, ring]) => Array.isArray(ring) && ring.length >= 3)
+        .map(([id, ring]) => [id, ensureClosedRing(ring)]);
+    };
+
+    const getBBoxRing = (entries) => {
+      let minLng = Infinity;
+      let minLat = Infinity;
+      let maxLng = -Infinity;
+      let maxLat = -Infinity;
+
+      for (const [, ring] of entries) {
+        for (const point of ring) {
+          if (!Array.isArray(point) || point.length < 2) continue;
+          const lng = Number(point[0]);
+          const lat = Number(point[1]);
+          if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+          minLng = Math.min(minLng, lng);
+          minLat = Math.min(minLat, lat);
+          maxLng = Math.max(maxLng, lng);
+          maxLat = Math.max(maxLat, lat);
+        }
+      }
+
+      if (
+        !Number.isFinite(minLng) ||
+        !Number.isFinite(minLat) ||
+        !Number.isFinite(maxLng) ||
+        !Number.isFinite(maxLat)
+      ) {
+        return null;
+      }
+
+      return [
+        [minLng, minLat],
+        [maxLng, minLat],
+        [maxLng, maxLat],
+        [minLng, maxLat],
+        [minLng, minLat],
+      ];
+    };
+
+    const drawCzyPolygons = () => {
+      const WAYZMap = window.WAYZMapInstance;
+      if (!WAYZMap || typeof WAYZMap.addPolygonToMap !== 'function') return;
+
+      try {
+        if (typeof WAYZMap.removeLayerById === 'function') {
+          for (const layerId of lastCzyLayerIds) {
+            WAYZMap.removeLayerById(layerId);
+          }
+          WAYZMap.removeLayerById(CZY_LOCATE_LAYER_ID);
+        }
+
+        const entries = getCzyEntries();
+        if (!entries.length) {
+          console.warn('[MapPanel] czy.json 没有可用的 rings 数据，跳过绘制');
+          return;
+        }
+
+        lastCzyLayerIds = entries.map(([id]) => id);
+        czyLayerIdSet = new Set(lastCzyLayerIds);
+        rebuildHoverLayerIdSet();
+
+        const bboxRing = getBBoxRing(entries);
+        if (bboxRing) {
+          WAYZMap.addPolygonToMap({
+            layerId: CZY_LOCATE_LAYER_ID,
+            isGoLocate: true,
+            isblock: false,
+            legendVisible: false,
+            popupEnabled: false,
+            geometrys: [
+              {
+                lineId: CZY_LOCATE_LAYER_ID,
+                rings: [bboxRing],
+              },
+            ],
+            symbolStyle: {
+              'line-color': 'rgba(0,0,0,0)',
+              'fill-color': 'rgba(0,0,0,0)',
+              'fill-opacity': 0,
+              'line-width': '0px',
+            },
+          });
+        }
+
+        for (const [id, ring] of entries) {
+          WAYZMap.addPolygonToMap({
+            layerId: id,
+            isGoLocate: false,
+            isblock: true,
+            legendVisible: false,
+            popupEnabled: false,
+            geometrys: [
+              {
+                lineId: id,
+                rings: [ring],
+              },
+            ],
+            symbolStyle: {
+              'line-color': '#00E5FF',
+              'fill-color': '#00E5FF',
+              'fill-opacity': 0.25,
+              'line-width': '1px',
+            },
+          });
+        }
+      } catch (err) {
+        console.error('[MapPanel] 绘制 czy.json 面失败:', err);
+      }
+    };
+
+    const getRedioSegmentEntries = () => {
+      const segments = redioParking && redioParking.segments;
+      if (!Array.isArray(segments)) return [];
+      return segments
+        .filter(
+          seg =>
+            seg &&
+            typeof seg.layerId === 'string' &&
+            Array.isArray(seg.ring) &&
+            seg.ring.length >= 3
+        )
+        .map(seg => [seg.layerId, ensureClosedRing(seg.ring)]);
+    };
+
+    const drawRedioParking = () => {
+      const WAYZMap = window.WAYZMapInstance;
+      if (!WAYZMap || typeof WAYZMap.addPolygonToMap !== 'function') return;
+
+      try {
+        if (typeof WAYZMap.removeLayerById === 'function') {
+          for (const layerId of lastRedioSegmentLayerIds) {
+            WAYZMap.removeLayerById(layerId);
+          }
+          WAYZMap.removeLayerById(REDIO_LOCATE_LAYER_ID);
+          WAYZMap.removeLayerById(REDIO_RADIALS_LAYER_ID);
+        }
+
+        const entries = getRedioSegmentEntries();
+        if (!entries.length) {
+          console.warn('[MapPanel] redio_parking.json 没有可用的 segments 数据，跳过绘制');
+          return;
+        }
+
+        lastRedioSegmentLayerIds = entries.map(([id]) => id);
+        redioSegmentLayerIdSet = new Set(lastRedioSegmentLayerIds);
+        rebuildHoverLayerIdSet();
+
+        const bboxRing = getBBoxRing(entries);
+        if (bboxRing) {
+          WAYZMap.addPolygonToMap({
+            layerId: REDIO_LOCATE_LAYER_ID,
+            isGoLocate: true,
+            isblock: false,
+            legendVisible: false,
+            popupEnabled: false,
+            geometrys: [
+              {
+                lineId: REDIO_LOCATE_LAYER_ID,
+                rings: [bboxRing],
+              },
+            ],
+            symbolStyle: {
+              'line-color': 'rgba(0,0,0,0)',
+              'fill-color': 'rgba(0,0,0,0)',
+              'fill-opacity': 0,
+              'line-width': '0px',
+            },
+          });
+        }
+
+        for (const [id, ring] of entries) {
+          WAYZMap.addPolygonToMap({
+            layerId: id,
+            isGoLocate: false,
+            isblock: true,
+            legendVisible: false,
+            popupEnabled: false,
+            geometrys: [
+              {
+                lineId: id,
+                rings: [ring],
+              },
+            ],
+            symbolStyle: {
+              'line-color': '#FFFFFF',
+              'fill-color': '#FFFFFF',
+              'fill-opacity': 0.06,
+              'line-width': '1px',
+            },
+          });
+        }
+
+        const radials = redioParking && redioParking.radials;
+        if (radials && typeof WAYZMap.addPolylineToMap === 'function' && Array.isArray(radials.polylines)) {
+          WAYZMap.addPolylineToMap({
+            layerId: REDIO_RADIALS_LAYER_ID,
+            isGoLocate: false,
+            legendVisible: false,
+            popupEnabled: false,
+            polylines: radials.polylines.map(pl => ({
+              ...pl,
+              symbolStyle: {
+                lineColor: '#FFFFFF',
+                lineWidth: '1',
+              },
+            })),
+          });
+        }
+      } catch (err) {
+        console.error('[MapPanel] 绘制 redio.docx 车位失败:', err);
+      }
+    };
+
     const loadFunc = () => {
       console.log('Map initialization callback');
+      drawCzyPolygons();
+      drawRedioParking();
     };
 
     const clickFunc = ({ layers, clickData }) => {
@@ -42,7 +313,58 @@ export default {
           break;
         }
         case 'mapMousemoveCallback': {
-          console.log('mouse move data', data);
+          try {
+            const payload = (data && data.data) || data || {};
+            const layers = payload.layers || payload.hoverLayers || [];
+
+            const moveData = payload.moveData || {};
+            const pos = moveData.position || {};
+            const lng = Number(pos.lng);
+            const lat = Number(pos.lat);
+
+            let hoveredLayerId = null;
+            if (Array.isArray(layers)) {
+              for (const layer of layers) {
+                const layerId = layer && (layer.layerid || layer.layerId || layer.id);
+                if (!layerId || layerId === 'basemap') continue;
+                if (hoverLayerIdSet.has(layerId)) {
+                  hoveredLayerId = layerId;
+                  break;
+                }
+              }
+            }
+
+            if (!hoveredLayerId) {
+              closeHoverPopupIfNeeded(WAYZMap);
+              break;
+            }
+
+            if (lastHoverLayerId === hoveredLayerId) {
+              break;
+            }
+
+            if (lastHoverLayerId !== null) {
+              WAYZMap.closePopup();
+            }
+
+            lastHoverLayerId = hoveredLayerId;
+
+            if (Number.isFinite(lng) && Number.isFinite(lat)) {
+              WAYZMap.showPopup([
+                {
+                  x: lng,
+                  y: lat,
+                  content:
+                    "<div style='padding:6px 10px;background:#1f2937;color:#fff;border-radius:4px;font-size:12px;white-space:nowrap'>" +
+                    getHoverDisplayId(hoveredLayerId) +
+                    '</div>',
+                  id: HOVER_POPUP_ID,
+                },
+              ]);
+            }
+          } catch (err) {
+            console.error('mapMousemoveCallback 处理出错:', err);
+          }
           break;
         }
         case 'doPopupClickReturn': {
@@ -130,6 +452,9 @@ export default {
 
     onUnmounted(() => {
       console.log('[MapPanel] onUnmounted');
+      try {
+        closeHoverPopupIfNeeded(window.WAYZMapInstance);
+      } catch (e) {}
       window.removeEventListener('message', handleMessage);
     });
 

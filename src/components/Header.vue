@@ -21,7 +21,7 @@ export default {
   name: 'Header',
   setup() {
     const temperature = ref('28℃');
-    const weather = ref(' 阴天');
+    const weather = ref('阴天');
     const wind = ref('东南风2级');
     const currentDate = ref('');
     const currentTime = ref('');
@@ -61,14 +61,16 @@ export default {
     };
 
     const applyWeatherResponse = res => {
+      const toObject = value => (Array.isArray(value) ? value[0] : value);
       const candidates = [
-        res,
-        res?.data,
-        res?.data?.data,
-        res?.result,
-        res?.result?.data,
-        res?.payload,
-        res?.payload?.data,
+        toObject(res),
+        toObject(res?.data),
+        toObject(res?.data?.data),
+        toObject(res?.data?.[0]),
+        toObject(res?.result),
+        toObject(res?.result?.data),
+        toObject(res?.payload),
+        toObject(res?.payload?.data),
       ];
 
       for (const obj of candidates) {
@@ -80,8 +82,15 @@ export default {
         const w = pickFirst(obj, ['weather', 'weatherText', 'text', 'type', 'tq']);
         if (w) weather.value = String(w);
 
-        const wi = pickFirst(obj, ['wind', 'windText', 'windDirection', 'fengxiang']);
-        const wl = pickFirst(obj, ['windLevel', 'windPower', 'fengli']);
+        const wi = pickFirst(obj, [
+          'wind',
+          'windText',
+          'wind_direction',
+          'windDirection',
+          'windDir',
+          'fengxiang',
+        ]);
+        const wl = pickFirst(obj, ['wind_strength', 'windLevel', 'windPower', 'fengli']);
         if (wi && wl) wind.value = `${wi}${wl}`;
         else if (wi) wind.value = String(wi);
         else if (wl) wind.value = String(wl);

@@ -255,9 +255,9 @@ export default {
               },
             ],
             symbolStyle: {
-              'line-color': '#FFFFFF',
-              'fill-color': '#FFFFFF',
-              'fill-opacity': 0.06,
+              'line-color': '#00E5FF',
+              'fill-color': '#00E5FF',
+              'fill-opacity': 0.25,
               'line-width': '1px',
             },
           });
@@ -273,7 +273,7 @@ export default {
             polylines: radials.polylines.map(pl => ({
               ...pl,
               symbolStyle: {
-                lineColor: '#FFFFFF',
+                lineColor: '#00E5FF',
                 lineWidth: '1',
               },
             })),

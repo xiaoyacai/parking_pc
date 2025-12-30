@@ -284,8 +284,21 @@ export default {
       }
     };
 
+    const applyBuildingOpacity = (opacity = 0.8) => {
+      const WAYZMap = window.WAYZMapInstance;
+      if (!WAYZMap || typeof WAYZMap.setLayerStyle !== 'function') return;
+      try {
+        WAYZMap.setLayerStyle('building', {
+          'fill-extrusion-opacity': opacity,
+        });
+      } catch (err) {
+        console.warn('[MapPanel] setLayerStyle(building) failed:', err);
+      }
+    };
+
     const loadFunc = () => {
       console.log('Map initialization callback');
+      applyBuildingOpacity(0.8);
       drawCzyPolygons();
       drawRedioParking();
     };

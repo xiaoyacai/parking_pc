@@ -31,12 +31,15 @@ export default {
     const HOVER_POPUP_ID = "hover-layerid";
 
     let mapReady = false;
+    let mapSceneLoaded = false;
     let czyRingsFromApi = null;
     let spaceInfoFetchSeq = 0;
     let pendingCzyDraw = false;
     let czyRingsFetchPromise = null;
     let czyDrawSeq = 0;
     let czyBatchDrawState = null;
+    let initialMapActionsDone = false;
+    let sceneReadyFallbackTimer = null;
 
     const isMapDrawDebugEnabled = () => {
       try {
@@ -577,7 +580,7 @@ export default {
     };
 
     const refreshAndDrawCzyPolygons = async () => {
-      if (!mapReady) {
+      if (!mapReady || !mapSceneLoaded) {
         pendingCzyDraw = true;
         return true;
       }
@@ -709,16 +712,29 @@ export default {
       }
     };
 
+    const tryRunInitialMapActions = () => {
+      if (!mapReady || !mapSceneLoaded) return;
+      if (!window.WAYZMapInstance) return;
+      if (initialMapActionsDone) return;
+      initialMapActionsDone = true;
+
+      applyBuildingOpacity(0.8);
+      refreshAndDrawCzyPolygons();
+    };
+
     const loadFunc = () => {
       console.log("Map initialization callback");
       mapReady = true;
-      applyBuildingOpacity(0.8);
-      if (czyRingsFromApi && typeof czyRingsFromApi === "object") {
-        pendingCzyDraw = false;
-        drawCzyPolygons();
-        return;
+      initialMapActionsDone = false;
+      if (sceneReadyFallbackTimer) {
+        clearTimeout(sceneReadyFallbackTimer);
+        sceneReadyFallbackTimer = null;
       }
-      refreshAndDrawCzyPolygons();
+      sceneReadyFallbackTimer = setTimeout(() => {
+        if (mapSceneLoaded) return;
+        mapSceneLoaded = true;
+        tryRunInitialMapActions();
+      }, 5000);
       // drawRedioParking();
     };
 
@@ -740,11 +756,23 @@ export default {
 
     const handleMessage = (e) => {
       const data = e.data || {};
+      const method = data.method;
 
+      if (method === "sceneloadCallback") {
+        mapSceneLoaded = true;
+        if (sceneReadyFallbackTimer) {
+          clearTimeout(sceneReadyFallbackTimer);
+          sceneReadyFallbackTimer = null;
+        }
+        tryRunInitialMapActions();
+        return;
+      }
+
+      if (!mapReady || !mapSceneLoaded) return;
       if (!window.WAYZMapInstance) return;
       const WAYZMap = window.WAYZMapInstance;
 
-      switch (data.method) {
+      switch (method) {
         case "TrackPolylineCallback":
           WAYZMap.removeLayerById("layerPath");
           break;
@@ -886,7 +914,6 @@ export default {
     onMounted(() => {
       console.log("[MapPanel] onMounted");
       window.addEventListener("message", handleMessage, false);
-      refreshAndDrawCzyPolygons();
 
       // 1. 等 iframe 加载完
       const iframe = document.getElementById("myiframe");
@@ -942,6 +969,12 @@ export default {
       console.log("[MapPanel] onUnmounted");
       try {
         closeHoverPopupIfNeeded(window.WAYZMapInstance);
+      } catch (e) {}
+      try {
+        if (sceneReadyFallbackTimer) {
+          clearTimeout(sceneReadyFallbackTimer);
+          sceneReadyFallbackTimer = null;
+        }
       } catch (e) {}
       try {
         if (czyBatchDrawState && czyBatchDrawState.fallbackTimer) {

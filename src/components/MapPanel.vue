@@ -55,6 +55,7 @@ export default {
 
     let lastCzyLayerIds = [];
     let czyLayerIdSet = new Set();
+    let czySpaceIdSet = new Set();
     let lastRedioSegmentLayerIds = [];
     let redioSegmentLayerIdSet = new Set();
     let hoverLayerIdSet = new Set();
@@ -432,11 +433,9 @@ export default {
           console.log("[MapPanel] drawCzyPolygons entries =", entries.length, "sample =", sampleIds);
         }
 
-        const nextCzyLayerIds = entries.map(([id]) => id);
-
         const REMOVE_BATCH_SIZE = 300;
         const DRAW_BATCH_SIZE = 100;
-        const BATCH_DONE_FALLBACK_MS = 1500;
+        const BATCH_DONE_FALLBACK_MS = 5000;
 
         const removeOldLayers = () => {
           if (drawToken !== czyDrawSeq) return;
@@ -468,8 +467,18 @@ export default {
         const startDrawNewLayers = () => {
           if (drawToken !== czyDrawSeq) return;
 
-          lastCzyLayerIds = nextCzyLayerIds;
-          czyLayerIdSet = new Set(lastCzyLayerIds);
+          const batchLayerIds = [];
+          const total = entries.length;
+          const batchCount = Math.ceil(total / DRAW_BATCH_SIZE);
+          for (let i = 0; i < batchCount; i += 1) {
+            batchLayerIds.push(
+              `CZY_SPACES_${drawToken}_${String(i + 1).padStart(3, "0")}`
+            );
+          }
+
+          lastCzyLayerIds = batchLayerIds;
+          czyLayerIdSet = new Set(batchLayerIds);
+          czySpaceIdSet = new Set(entries.map(([id]) => id));
           rebuildHoverLayerIdSet();
 
           const hasPerformanceNow =
@@ -482,12 +491,13 @@ export default {
             token: drawToken,
             entries,
             index: 0,
-            total: entries.length,
+            total,
             batchSize: DRAW_BATCH_SIZE,
             pending: 0,
             pendingLayerIds: new Set(),
             fallbackTimer: null,
             batchDoneScheduled: false,
+            batchLayerIds,
             startedAt,
             hasPerformanceNow,
             debugEnabled,
@@ -514,7 +524,7 @@ export default {
 
           const drawNextBatch = () => {
             if (!czyBatchDrawState || czyBatchDrawState.token !== drawToken) return;
-            const { index, total, batchSize } = czyBatchDrawState;
+            const { index, total, batchSize, batchLayerIds } = czyBatchDrawState;
             if (index >= total) {
               if (debugEnabled) {
                 const endedAt = hasPerformanceNow ? performance.now() : Date.now();
@@ -526,38 +536,37 @@ export default {
             }
 
             const end = Math.min(index + batchSize, total);
-            const pendingLayerIds = new Set();
+            const batchIndex = Math.floor(index / batchSize);
+            const layerId = batchLayerIds[batchIndex] || `CZY_SPACES_${drawToken}_${String(batchIndex + 1).padStart(3, "0")}`;
+            const geometrys = [];
             for (let i = index; i < end; i += 1) {
               const [id, ring] = entries[i];
-              pendingLayerIds.add(id);
-              WAYZMap.addPolygonToMap({
-                layerId: id,
-                isGoLocate: false,
-                isblock: true,
-                legendVisible: false,
-                popupEnabled: true,
-                geometrys: [
-                  {
-                    lineId: id,
-                    rings: [ring],
-                  },
-                ],
-                symbolStyle: {
-                  "line-color": "#00E5FF",
-                  "fill-color": "#00E5FF",
-                  "fill-opacity": 0.25,
-                  "line-width": "1px",
-                },
+              geometrys.push({
+                lineId: id,
+                name: id,
+                rings: [ring],
               });
-
-              console.log(
-                `[MapPanel] 绘制车位: ${id} (${i + 1}/${total})`
-              );
+              console.log(`[MapPanel] 绘制车位: ${id} (${i + 1}/${total})`);
             }
 
+            WAYZMap.addPolygonToMap({
+              layerId,
+              isGoLocate: false,
+              isblock: true,
+              legendVisible: false,
+              popupEnabled: true,
+              geometrys,
+              symbolStyle: {
+                "line-color": "#00E5FF",
+                "fill-color": "#00E5FF",
+                "fill-opacity": 0.25,
+                "line-width": "1px",
+              },
+            });
+
             czyBatchDrawState.index = end;
-            czyBatchDrawState.pending = pendingLayerIds.size;
-            czyBatchDrawState.pendingLayerIds = pendingLayerIds;
+            czyBatchDrawState.pending = 1;
+            czyBatchDrawState.pendingLayerIds = new Set([layerId]);
             czyBatchDrawState.batchDoneScheduled = false;
 
             clearFallbackTimer();
@@ -718,7 +727,6 @@ export default {
       if (initialMapActionsDone) return;
       initialMapActionsDone = true;
 
-      applyBuildingOpacity(0.8);
       refreshAndDrawCzyPolygons();
     };
 
@@ -735,6 +743,7 @@ export default {
         mapSceneLoaded = true;
         tryRunInitialMapActions();
       }, 5000);
+      tryRunInitialMapActions();
       // drawRedioParking();
     };
 
@@ -798,12 +807,36 @@ export default {
             if (Array.isArray(layers)) {
               for (const layer of layers) {
                 const layerIdRaw =
-                  layer && (layer.layerid || layer.layerId || layer.id);
-                if (layerIdRaw == null) continue;
-                const layerId = String(layerIdRaw);
-                if (!layerId || layerId === "basemap") continue;
-                if (hoverLayerIdSet.has(layerId)) {
-                  hoveredLayerId = layerId;
+                  layer && (layer.layerid || layer.layerId || layer.layerID);
+                const featureIdRaw =
+                  layer &&
+                  (layer.lineid ||
+                    layer.lineId ||
+                    layer.featureId ||
+                    layer.featureid ||
+                    layer.id);
+
+                const layerId =
+                  layerIdRaw === undefined || layerIdRaw === null
+                    ? null
+                    : String(layerIdRaw);
+                const featureId =
+                  featureIdRaw === undefined || featureIdRaw === null
+                    ? null
+                    : String(featureIdRaw);
+
+                if (layerId && layerId !== "basemap" && hoverLayerIdSet.has(layerId)) {
+                  const isCzyLayer = czyLayerIdSet.has(layerId);
+                  if (isCzyLayer && featureId && czySpaceIdSet.has(featureId)) {
+                    hoveredLayerId = featureId;
+                  } else {
+                    hoveredLayerId = layerId;
+                  }
+                  break;
+                }
+
+                if (featureId && czySpaceIdSet.has(featureId)) {
+                  hoveredLayerId = featureId;
                   break;
                 }
               }
@@ -880,10 +913,7 @@ export default {
               payload.lineid;
 
             if (czyBatchDrawState && czyBatchDrawState.pending > 0) {
-              if (!layerId) {
-                czyBatchDrawState.pending = 0;
-                czyBatchDrawState.pendingLayerIds.clear();
-              } else if (czyBatchDrawState.pendingLayerIds.has(layerId)) {
+              if (layerId && czyBatchDrawState.pendingLayerIds.has(layerId)) {
                 czyBatchDrawState.pendingLayerIds.delete(layerId);
                 czyBatchDrawState.pending = Math.max(0, czyBatchDrawState.pending - 1);
               }

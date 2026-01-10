@@ -38,6 +38,7 @@ export default {
     let czyRingsFetchPromise = null;
     let czyDrawSeq = 0;
     let czyBatchDrawState = null;
+    let czyBatchIntervalTimer = null;
     let initialMapActionsDone = false;
     let sceneReadyFallbackTimer = null;
 
@@ -421,6 +422,11 @@ export default {
       const drawToken = ++czyDrawSeq;
       try {
         closeHoverPopupIfNeeded(WAYZMap);
+        if (czyBatchIntervalTimer) {
+          clearTimeout(czyBatchIntervalTimer);
+          czyBatchIntervalTimer = null;
+        }
+        czyBatchDrawState = null;
 
         const entries = getCzyEntries();
         if (!entries.length) {
@@ -435,7 +441,7 @@ export default {
 
         const REMOVE_BATCH_SIZE = 300;
         const DRAW_BATCH_SIZE = 100;
-        const BATCH_DONE_FALLBACK_MS = 5000;
+        const DRAW_INTERVAL_MS = 5000;
 
         const removeOldLayers = () => {
           if (drawToken !== czyDrawSeq) return;
@@ -487,45 +493,16 @@ export default {
             typeof performance.now === "function";
           const startedAt = hasPerformanceNow ? performance.now() : Date.now();
 
-          czyBatchDrawState = {
-            token: drawToken,
-            entries,
-            index: 0,
-            total,
-            batchSize: DRAW_BATCH_SIZE,
-            pending: 0,
-            pendingLayerIds: new Set(),
-            fallbackTimer: null,
-            batchDoneScheduled: false,
-            batchLayerIds,
-            startedAt,
-            hasPerformanceNow,
-            debugEnabled,
-          };
+          let index = 0;
+          let batchIndex = 0;
 
-          const clearFallbackTimer = () => {
-            if (!czyBatchDrawState || czyBatchDrawState.token !== drawToken) return;
-            const timer = czyBatchDrawState.fallbackTimer;
-            if (timer) {
-              clearTimeout(timer);
-              czyBatchDrawState.fallbackTimer = null;
-            }
-          };
-
-          const finishBatchAndContinue = () => {
-            if (!czyBatchDrawState || czyBatchDrawState.token !== drawToken) return;
-            if (czyBatchDrawState.batchDoneScheduled) return;
-            czyBatchDrawState.batchDoneScheduled = true;
-            clearFallbackTimer();
-            czyBatchDrawState.pending = 0;
-            czyBatchDrawState.pendingLayerIds.clear();
-            scheduleNext(drawNextBatch);
-          };
-
-          const drawNextBatch = () => {
-            if (!czyBatchDrawState || czyBatchDrawState.token !== drawToken) return;
-            const { index, total, batchSize, batchLayerIds } = czyBatchDrawState;
+          const tick = () => {
+            if (drawToken !== czyDrawSeq) return;
             if (index >= total) {
+              if (czyBatchIntervalTimer) {
+                clearTimeout(czyBatchIntervalTimer);
+                czyBatchIntervalTimer = null;
+              }
               if (debugEnabled) {
                 const endedAt = hasPerformanceNow ? performance.now() : Date.now();
                 console.log(
@@ -535,9 +512,10 @@ export default {
               return;
             }
 
-            const end = Math.min(index + batchSize, total);
-            const batchIndex = Math.floor(index / batchSize);
-            const layerId = batchLayerIds[batchIndex] || `CZY_SPACES_${drawToken}_${String(batchIndex + 1).padStart(3, "0")}`;
+            const end = Math.min(index + DRAW_BATCH_SIZE, total);
+            const layerId =
+              batchLayerIds[batchIndex] ||
+              `CZY_SPACES_${drawToken}_${String(batchIndex + 1).padStart(3, "0")}`;
             const geometrys = [];
             for (let i = index; i < end; i += 1) {
               const [id, ring] = entries[i];
@@ -564,22 +542,20 @@ export default {
               },
             });
 
-            czyBatchDrawState.index = end;
-            czyBatchDrawState.pending = 1;
-            czyBatchDrawState.pendingLayerIds = new Set([layerId]);
-            czyBatchDrawState.batchDoneScheduled = false;
+            index = end;
+            batchIndex += 1;
 
-            clearFallbackTimer();
-            czyBatchDrawState.fallbackTimer = setTimeout(() => {
-              if (!czyBatchDrawState || czyBatchDrawState.token !== drawToken) return;
-              if (czyBatchDrawState.pending > 0) {
-                finishBatchAndContinue();
-              }
-            }, BATCH_DONE_FALLBACK_MS);
+            if (index < total) {
+              console.log(
+                `[MapPanel] 本批次完成，已绘制 ${index}/${total}，${DRAW_INTERVAL_MS / 1000}s 后开始下一批`
+              );
+              czyBatchIntervalTimer = setTimeout(tick, DRAW_INTERVAL_MS);
+            } else {
+              tick();
+            }
           };
 
-          czyBatchDrawState.advance = finishBatchAndContinue;
-          scheduleNext(drawNextBatch);
+          tick();
         };
 
         removeOldLayers();
@@ -912,24 +888,6 @@ export default {
               payload.lineId ||
               payload.lineid;
 
-            if (czyBatchDrawState && czyBatchDrawState.pending > 0) {
-              if (layerId && czyBatchDrawState.pendingLayerIds.has(layerId)) {
-                czyBatchDrawState.pendingLayerIds.delete(layerId);
-                czyBatchDrawState.pending = Math.max(0, czyBatchDrawState.pending - 1);
-              }
-
-              if (czyBatchDrawState.pending <= 0) {
-                const timer = czyBatchDrawState.fallbackTimer;
-                if (timer) {
-                  clearTimeout(timer);
-                  czyBatchDrawState.fallbackTimer = null;
-                }
-                if (typeof czyBatchDrawState.advance === "function") {
-                  czyBatchDrawState.advance();
-                }
-              }
-            }
-
             if (isMapDrawDebugEnabled()) {
               console.log("绘制完成", payload);
             }
@@ -1009,6 +967,12 @@ export default {
       try {
         if (czyBatchDrawState && czyBatchDrawState.fallbackTimer) {
           clearTimeout(czyBatchDrawState.fallbackTimer);
+        }
+      } catch (e) {}
+      try {
+        if (czyBatchIntervalTimer) {
+          clearTimeout(czyBatchIntervalTimer);
+          czyBatchIntervalTimer = null;
         }
       } catch (e) {}
       czyBatchDrawState = null;

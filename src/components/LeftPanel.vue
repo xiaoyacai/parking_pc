@@ -7,21 +7,27 @@
         <img :src="jiedao" alt="" />
         <div class="section-title first-title">街道停车数据统计</div>
       </div>
-      <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+      <img
+        src="../assets/images/line.png"
+        alt="title-left"
+        class="title-left"
+      />
     </div>
     <!-- 公共停车场总数 -->
     <div class="stat-card">
       <div class="stat-header">
         <div class="title-content">
           <img :src="erji" alt="" />
-          <div class="section-title ">公共停车场总数</div>
+          <div class="section-title">公共停车场总数</div>
         </div>
         <div class="stat-value">{{ parkingLots.total }}</div>
-
       </div>
       <div class="stat-breakdown">
-
-        <div class="breakdown-item" v-for="item in parkingLots.breakdown" :key="item.type">
+        <div
+          class="breakdown-item"
+          v-for="item in parkingLots.breakdown"
+          :key="item.type"
+        >
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
             <p class="breakdown-label">{{ item.label }}</p>
@@ -33,15 +39,19 @@
     <!-- 公共泊车位总数 -->
     <div class="stat-card">
       <div class="stat-header">
-        <div class="title-content"> <img :src="erji" alt="" />
+        <div class="title-content">
+          <img :src="erji" alt="" />
           <div class="section-title">公共泊车位总数</div>
         </div>
         <div class="stat-value">{{ parkingSpaces.total }}</div>
       </div>
 
       <div class="stat-breakdown">
-
-        <div class="breakdown-item" v-for="item in parkingSpaces.breakdown" :key="item.type">
+        <div
+          class="breakdown-item"
+          v-for="item in parkingSpaces.breakdown"
+          :key="item.type"
+        >
           <img :src="item.icon" alt="park" class="breakdown-icon" />
           <div>
             <p class="breakdown-label">{{ item.label }}</p>
@@ -58,15 +68,24 @@
           <img :src="ganzhi" alt="" />
 
           <div class="section-title first-title">智慧停车感知设备</div>
-          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+          <img
+            src="../assets/images/line.png"
+            alt="title-left"
+            class="title-left"
+          />
         </div>
       </div>
       <div class="stat-breakdown gap">
-
-        <div class="breakdown-item2" :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
-          v-for="item in devices.breakdown" :key="item.type">
+        <div
+          class="breakdown-item2"
+          :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
+          v-for="item in devices.breakdown"
+          :key="item.type"
+        >
           <img :src="item.icon" alt="park" class="breakdown-icon2" />
-          <div :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']">
+          <div
+            :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']"
+          >
             <p class="breakdown-label">{{ item.label }}</p>
             <p class="breakdown-value2">{{ item.value }}</p>
           </div>
@@ -96,45 +115,52 @@
               </div>
             </div>
           </div>
-
         </div>
-        <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+        <img
+          src="../assets/images/line.png"
+          alt="title-left"
+          class="title-left"
+        />
       </div>
 
       <div class="chart-container">
         <div ref="chartRef" class="chart-area"></div>
       </div>
-
     </div>
   </div>
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import * as echarts from 'echarts';
-import park2 from '../assets/images/park2.png';
-import park3 from '../assets/images/park3.png';
-import park4 from '../assets/images/park4.png';
-import park5 from '../assets/images/park5.png';
-import park6 from '../assets/images/park6.png';
-import park7 from '../assets/images/park7.png';
-import park8 from '../assets/images/park8.png';
-import park1 from '../assets/images/park1.png';
-import park9 from '../assets/images/park9.png';
-import park10 from '../assets/images/park10.png';
-import park11 from '../assets/images/park11.png';
-import redius1 from '../assets/images/1.png';
-import redius2 from '../assets/images/2.png';
-import redius3 from '../assets/images/3.png';
-import redius4 from '../assets/images/4.png';
-import jiedao from '../assets/images/2k/jiedao2.png';
-import erji from '../assets/images/2k/erji2.png';
-import ganzhi from '../assets/images/2k/ganzhi2.png';
+import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
+import * as echarts from "echarts";
+import park2 from "../assets/images/park2.png";
+import park3 from "../assets/images/park3.png";
+import park4 from "../assets/images/park4.png";
+import park5 from "../assets/images/park5.png";
+import park6 from "../assets/images/park6.png";
+import park7 from "../assets/images/park7.png";
+import park8 from "../assets/images/park8.png";
+import park1 from "../assets/images/park1.png";
+import park9 from "../assets/images/park9.png";
+import park10 from "../assets/images/park10.png";
+import park11 from "../assets/images/park11.png";
+import redius1 from "../assets/images/1.png";
+import redius2 from "../assets/images/2.png";
+import redius3 from "../assets/images/3.png";
+import redius4 from "../assets/images/4.png";
+import jiedao from "../assets/images/2k/jiedao2.png";
+import erji from "../assets/images/2k/erji2.png";
+import ganzhi from "../assets/images/2k/ganzhi2.png";
 
-import xingzhuang from '../assets/images/2k/xingzhuang2.png';
-import { getDashboardData, getSpaceSummary, getDeviceSummary, getRealtime } from '../api/bigscreen';
+import xingzhuang from "../assets/images/2k/xingzhuang2.png";
+import {
+  getDashboardData,
+  getSpaceSummary,
+  getDeviceSummary,
+  getRealtime,
+} from "../api/bigscreen";
 export default {
-  name: 'LeftPanel',
+  name: "LeftPanel",
   props: {
     selectedDeptId: {
       type: [Number, String],
@@ -145,52 +171,52 @@ export default {
     const parkingLots = ref({
       total: 0,
       breakdown: [
-        { type: 'residential', icon: park2, label: '小区停车场', value: 0 },
-        { type: 'commercial', icon: park3, label: '商业停车场', value: 0 },
-        { type: 'roadside', icon: park4, label: '道路停车场', value: 0 },
-        { type: 'unit', icon: park5, label: '单位停车场', value: 0 },
+        { type: "residential", icon: park2, label: "小区停车场", value: 0 },
+        { type: "commercial", icon: park3, label: "商业停车场", value: 0 },
+        { type: "roadside", icon: park4, label: "道路停车场", value: 0 },
+        { type: "unit", icon: park5, label: "单位停车场", value: 0 },
       ],
     });
     const parkingLotsRedius = ref([
-      { type: 'residential', icon: redius1, value: 0 },
-      { type: 'commercial', icon: redius2, value: 0 },
-      { type: 'roadside', icon: redius3, value: 0 },
-      { type: 'unit', icon: redius4, value: 0 },
+      { type: "residential", icon: redius1, value: 0 },
+      { type: "commercial", icon: redius2, value: 0 },
+      { type: "roadside", icon: redius3, value: 0 },
+      { type: "unit", icon: redius4, value: 0 },
     ]);
     const parkingSpacesRedius = ref([
-      { type: 'residential', icon: redius1, value: 0 },
-      { type: 'commercial', icon: redius2, value: 0 },
-      { type: 'roadside', icon: redius3, value: 0 },
-      { type: 'unit', icon: redius4, value: 0 },
+      { type: "residential", icon: redius1, value: 0 },
+      { type: "commercial", icon: redius2, value: 0 },
+      { type: "roadside", icon: redius3, value: 0 },
+      { type: "unit", icon: redius4, value: 0 },
     ]);
     const parkingSpaces = ref({
       total: 0,
       breakdown: [
-        { type: 'residential', icon: park1, label: '小区泊车位', value: 0 },
-        { type: 'commercial', icon: park6, label: '商业泊车位', value: 0 },
-        { type: 'roadside', icon: park7, label: '道路泊车位', value: 0 },
-        { type: 'unit', icon: park8, label: '单位泊车位', value: 0 },
+        { type: "residential", icon: park1, label: "小区泊车位", value: 0 },
+        { type: "commercial", icon: park6, label: "商业泊车位", value: 0 },
+        { type: "roadside", icon: park7, label: "道路泊车位", value: 0 },
+        { type: "unit", icon: park8, label: "单位泊车位", value: 0 },
       ],
     });
 
     const devices = ref({
       total: 0,
       breakdown: [
-        { type: 'gates', icon: park9, label: '车辆道闸', value: 0 },
-        { type: 'cameras', icon: park10, label: '视频监控', value: 0 },
-        { type: 'sensors', icon: park11, label: '地磁传感器', value: 0 },
+        { type: "gates", icon: park9, label: "车辆道闸", value: 0 },
+        { type: "cameras", icon: park10, label: "视频监控", value: 0 },
+        { type: "sensors", icon: park11, label: "地磁传感器", value: 0 },
       ],
     });
 
-    const parseApiResponse = raw => {
+    const parseApiResponse = (raw) => {
       if (raw == null) return null;
-      if (typeof raw === 'string') {
+      if (typeof raw === "string") {
         const trimmed = raw.trim();
         if (!trimmed) return null;
         let candidate = trimmed;
-        let separatorIndex = trimmed.indexOf('}{');
+        let separatorIndex = trimmed.indexOf("}{");
         if (separatorIndex === -1) {
-          separatorIndex = trimmed.indexOf('}\n{');
+          separatorIndex = trimmed.indexOf("}\n{");
         }
         if (separatorIndex !== -1) {
           candidate = trimmed.slice(0, separatorIndex + 1);
@@ -198,35 +224,41 @@ export default {
         try {
           return JSON.parse(candidate);
         } catch (error) {
-          console.warn('接口响应解析失败:', error, candidate);
+          console.warn("接口响应解析失败:", error, candidate);
           return null;
         }
       }
       return raw;
     };
 
-    const normalizeKey = value =>
+    const normalizeKey = (value) =>
       value
         ?.toString()
-        .replace(/\s+/g, '')
-        .replace(/停车场|泊车位|停车位|场|数|数量|总数/g, '')
-        .toLowerCase() ?? '';
+        .replace(/\s+/g, "")
+        .replace(/停车场|泊车位|停车位|场|数|数量|总数/g, "")
+        .toLowerCase() ?? "";
 
-    const updateBreakdownValues = (list, breakdownMap, radiusList, aliasMap) => {
+    const updateBreakdownValues = (
+      list,
+      breakdownMap,
+      radiusList,
+      aliasMap
+    ) => {
       if (!Array.isArray(list)) return;
       const normalizedMap = {};
       Object.entries(breakdownMap || {}).forEach(([key, val]) => {
         if (key == null) return;
-        const mappedKey = aliasMap?.[key] ?? aliasMap?.[normalizeKey(key)] ?? key;
+        const mappedKey =
+          aliasMap?.[key] ?? aliasMap?.[normalizeKey(key)] ?? key;
         const normalized = normalizeKey(mappedKey);
         normalizedMap[normalized] = Number(val) || 0;
       });
 
-      list.forEach(item => {
+      list.forEach((item) => {
         const candidates = [
           item.label,
           item.type,
-          item.label?.replace(/停车场|泊车位|停车位/g, ''),
+          item.label?.replace(/停车场|泊车位|停车位/g, ""),
         ];
         let value = 0;
         for (const candidate of candidates) {
@@ -238,7 +270,7 @@ export default {
         }
         item.value = value;
         if (radiusList) {
-          const target = radiusList.find(r => r.type === item.type);
+          const target = radiusList.find((r) => r.type === item.type);
           if (target) {
             target.value = value;
           }
@@ -246,17 +278,22 @@ export default {
       });
     };
 
-    const extractSummary = data => {
-      if (!data || typeof data !== 'object') {
+    const extractSummary = (data) => {
+      if (!data || typeof data !== "object") {
         return { total: 0, breakdown: {} };
       }
 
-      const convertArrayToMap = array => {
+      const convertArrayToMap = (array) => {
         const map = {};
-        array.forEach(entry => {
+        array.forEach((entry) => {
           if (!entry) return;
           const key =
-            entry.label ?? entry.name ?? entry.title ?? entry.type ?? entry.category ?? entry.key;
+            entry.label ??
+            entry.name ??
+            entry.title ??
+            entry.type ??
+            entry.category ??
+            entry.key;
           if (key == null) return;
           const value =
             entry.value ??
@@ -274,15 +311,15 @@ export default {
       let total = 0;
       let breakdown = {};
 
-      if (typeof data.total !== 'undefined') {
+      if (typeof data.total !== "undefined") {
         total = Number(data.total) || 0;
       }
 
-      if (data.breakdown && typeof data.breakdown === 'object') {
+      if (data.breakdown && typeof data.breakdown === "object") {
         breakdown = Array.isArray(data.breakdown)
           ? convertArrayToMap(data.breakdown)
           : data.breakdown;
-      } else if (data.byType && typeof data.byType === 'object') {
+      } else if (data.byType && typeof data.byType === "object") {
         breakdown = data.byType;
       } else if (Array.isArray(data.records)) {
         breakdown = convertArrayToMap(data.records);
@@ -298,57 +335,69 @@ export default {
       }
 
       if (!total) {
-        total = Object.values(breakdown).reduce((sum, val) => sum + (Number(val) || 0), 0);
+        total = Object.values(breakdown).reduce(
+          (sum, val) => sum + (Number(val) || 0),
+          0
+        );
       }
 
       return { total, breakdown };
     };
 
-    const applyParkingLotsSummary = data => {
+    const applyParkingLotsSummary = (data) => {
       if (!data) return;
       const source = data.overview
         ? { total: data.overview.lotTotal, breakdown: data.overview.lotByType }
         : data;
       const { total, breakdown } = extractSummary(source);
       parkingLots.value.total = total;
-      updateBreakdownValues(parkingLots.value.breakdown, breakdown, parkingLotsRedius.value);
+      updateBreakdownValues(
+        parkingLots.value.breakdown,
+        breakdown,
+        parkingLotsRedius.value
+      );
     };
 
-    const applyParkingSpacesSummary = data => {
+    const applyParkingSpacesSummary = (data) => {
       if (!data) return;
       const { total, breakdown } = extractSummary(data);
       parkingSpaces.value.total = total;
-      updateBreakdownValues(parkingSpaces.value.breakdown, breakdown, parkingSpacesRedius.value);
+      updateBreakdownValues(
+        parkingSpaces.value.breakdown,
+        breakdown,
+        parkingSpacesRedius.value
+      );
     };
 
-    const applyDeviceSummary = data => {
+    const applyDeviceSummary = (data) => {
       if (!data) return;
       const { total, breakdown } = extractSummary(data);
       devices.value.total = total;
 
       const deviceAliasMap = {
-        gate: 'gates',
-        gates: 'gates',
-        道闸: 'gates',
-        gatecount: 'gates',
-        'vehicle gate': 'gates',
-        monitor: 'cameras',
-        monitors: 'cameras',
-        camera: 'cameras',
-        cameras: 'cameras',
-        monitorcount: 'cameras',
-        视频监控: 'cameras',
-        geomagnetism: 'sensors',
-        geomagnetic: 'sensors',
-        sensors: 'sensors',
-        sensor: 'sensors',
-        地磁: 'sensors',
-        地磁传感器: 'sensors',
+        gate: "gates",
+        gates: "gates",
+        道闸: "gates",
+        gatecount: "gates",
+        "vehicle gate": "gates",
+        monitor: "cameras",
+        monitors: "cameras",
+        camera: "cameras",
+        cameras: "cameras",
+        monitorcount: "cameras",
+        视频监控: "cameras",
+        geomagnetism: "sensors",
+        geomagnetic: "sensors",
+        sensors: "sensors",
+        sensor: "sensors",
+        地磁: "sensors",
+        地磁传感器: "sensors",
       };
 
       const normalizedBreakdown = {};
       Object.entries(breakdown || {}).forEach(([key, value]) => {
-        const canonical = deviceAliasMap[key] ?? deviceAliasMap[normalizeKey(key)] ?? key;
+        const canonical =
+          deviceAliasMap[key] ?? deviceAliasMap[normalizeKey(key)] ?? key;
         normalizedBreakdown[canonical] = value;
       });
 
@@ -371,55 +420,70 @@ export default {
     };
 
     const videos = ref([
-      { id: 1, title: '东西灵通道' },
-      { id: 2, title: '快鱼安踏车位' },
+      { id: 1, title: "东西灵通道" },
+      { id: 2, title: "快鱼安踏车位" },
     ]);
 
     const buildParams = () =>
-      props.selectedDeptId != null && props.selectedDeptId !== ''
+      props.selectedDeptId != null && props.selectedDeptId !== ""
         ? { deptId: props.selectedDeptId }
         : undefined;
 
     const chartRef = ref(null);
     let chartInstance = null;
-    const lastUpdated = ref('');
+    const lastUpdated = ref("");
     const chartData = ref([]);
     let realtimeTimer = null;
 
     const updateLastUpdated = () => {
       const now = new Date();
-      lastUpdated.value = now.toLocaleString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
+      lastUpdated.value = now.toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
       });
     };
 
     const formatTimeLabel = (value, index) => {
-      if (typeof value === 'number') {
-        return `${value.toString().padStart(2, '0')}:00`;
+      if (typeof value === "number") {
+        return `${value.toString().padStart(2, "0")}:00`;
       }
-      if (typeof value === 'string' && value.trim() !== '') {
+      if (typeof value === "string" && value.trim() !== "") {
         return value;
       }
-      const hour = index.toString().padStart(2, '0');
+      const hour = index.toString().padStart(2, "0");
       return `${hour}:00`;
     };
 
-    const normalizeRealtimeData = source => {
+    const normalizeRealtimeData = (source) => {
       const result = [];
       if (!source) return result;
 
-      const resolveArray = arr => {
+      const resolveArray = (arr) => {
         arr.forEach((item, index) => {
           const entering =
-            item.entering ?? item.enterCount ?? item.enter ?? item.inCount ?? item.in ?? 0;
+            item.entering ??
+            item.enterCount ??
+            item.enter ??
+            item.inCount ??
+            item.in ??
+            0;
           const exiting =
-            item.exiting ?? item.exitCount ?? item.exit ?? item.outCount ?? item.out ?? 0;
-          const time = item.time ?? item.hour ?? item.timestamp ?? item.timeLabel ?? item.timeStr;
+            item.exiting ??
+            item.exitCount ??
+            item.exit ??
+            item.outCount ??
+            item.out ??
+            0;
+          const time =
+            item.time ??
+            item.hour ??
+            item.timestamp ??
+            item.timeLabel ??
+            item.timeStr;
           result.push({
             label: formatTimeLabel(time, index),
             entering: Number(entering) || 0,
@@ -438,24 +502,24 @@ export default {
         const enteringArray = Array.isArray(source.entering)
           ? source.entering
           : Array.isArray(source.enter)
-            ? source.enter
-            : Array.isArray(source.inCount)
-              ? source.inCount
-              : null;
+          ? source.enter
+          : Array.isArray(source.inCount)
+          ? source.inCount
+          : null;
         const exitingArray = Array.isArray(source.exiting)
           ? source.exiting
           : Array.isArray(source.exit)
-            ? source.exit
-            : Array.isArray(source.outCount)
-              ? source.outCount
-              : null;
+          ? source.exit
+          : Array.isArray(source.outCount)
+          ? source.outCount
+          : null;
         const timeArray = Array.isArray(source.times)
           ? source.times
           : Array.isArray(source.hours)
-            ? source.hours
-            : Array.isArray(source.time)
-              ? source.time
-              : null;
+          ? source.hours
+          : Array.isArray(source.time)
+          ? source.time
+          : null;
 
         if (enteringArray && exitingArray) {
           const length = Math.min(
@@ -477,7 +541,7 @@ export default {
     };
 
     const shouldUseMockRealtime =
-      import.meta.env.VITE_MOCK_REALTIME === 'true' || import.meta.env.DEV;
+      import.meta.env.VITE_MOCK_REALTIME === "true" || import.meta.env.DEV;
 
     const WINDOW_HOURS = 6;
 
@@ -489,13 +553,21 @@ export default {
 
       for (let i = points - 1; i >= 0; i--) {
         const time = new Date(now.getTime() - i * 60 * 60 * 1000);
-        const hour = time.getHours().toString().padStart(2, '0');
+        const hour = time.getHours().toString().padStart(2, "0");
         const wave = (Math.sin((points - i) / 2) + 1) / 2;
 
         const enteringBase = 10 + wave * 40;
         const exitingBase = 8 + (1 - wave) * 35;
-        const entering = clamp(Math.round(enteringBase + Math.random() * 12 - 6), 0, 99);
-        const exiting = clamp(Math.round(exitingBase + Math.random() * 12 - 6), 0, 99);
+        const entering = clamp(
+          Math.round(enteringBase + Math.random() * 12 - 6),
+          0,
+          99
+        );
+        const exiting = clamp(
+          Math.round(exitingBase + Math.random() * 12 - 6),
+          0,
+          99
+        );
 
         result.push({
           label: `${hour}:00`,
@@ -515,82 +587,82 @@ export default {
           ? chartData.value.slice(chartData.value.length - WINDOW_HOURS)
           : chartData.value;
 
-      const enteringData = dataToRender.map(item => item.entering);
-      const exitingData = dataToRender.map(item => item.exiting);
-      const hours = dataToRender.map(item => item.label);
+      const enteringData = dataToRender.map((item) => item.entering);
+      const exitingData = dataToRender.map((item) => item.exiting);
+      const hours = dataToRender.map((item) => item.label);
       const maxVal = Math.max(...enteringData, ...exitingData, 0);
       const yAxisMax = maxVal === 0 ? 10 : Math.ceil((maxVal * 1.2) / 10) * 10;
 
       chartInstance.setOption({
-        backgroundColor: 'transparent',
+        backgroundColor: "transparent",
         grid: {
-          left: '2%',
-          right: '4%',
-          bottom: '1%',
+          left: "2%",
+          right: "4%",
+          bottom: "1%",
           top: 30,
           containLabel: true,
         },
         xAxis: {
-          type: 'category',
+          type: "category",
           boundaryGap: false,
           data: hours,
           axisLine: {
             lineStyle: {
-              color: 'rgba(255, 255, 255, 0.3)',
+              color: "rgba(255, 255, 255, 0.3)",
             },
           },
           axisTick: {
             show: false,
           },
           axisLabel: {
-            color: '#ccc',
+            color: "#ccc",
             fontSize: 10,
             interval: 0,
             hideOverlap: true,
             margin: 6,
-            formatter: value => value,
+            formatter: (value) => value,
           },
           splitLine: {
             show: false,
           },
         },
         yAxis: {
-          type: 'value',
+          type: "value",
           max: yAxisMax,
           splitNumber: 4,
           axisLine: {
             show: false,
           },
           axisLabel: {
-            color: '#ccc',
+            color: "#ccc",
             fontSize: 10,
             margin: 6,
           },
           splitLine: {
             lineStyle: {
-              color: 'rgba(255, 255, 255, 0.1)',
-              type: 'dashed',
+              color: "rgba(255, 255, 255, 0.1)",
+              type: "dashed",
             },
           },
         },
         series: [
           {
-            name: '进场车辆',
-            type: 'line',
+            name: "进场车辆",
+            type: "line",
             smooth: true,
-            symbol: 'none',
+            symbol: "none",
             lineStyle: {
               width: 1.5,
-              color: '#40e0ff',
+              color: "#40e0ff",
             },
             itemStyle: {
-              color: '#40e0ff',
-              borderColor: '#fff',
+              color: "#40e0ff",
+              borderColor: "#fff",
               borderWidth: 1,
             },
             areaStyle: {
               color: {
-                type: 'linear',
+                type: "linear",
                 x: 0,
                 y: 0,
                 x2: 0,
@@ -598,37 +670,37 @@ export default {
                 colorStops: [
                   {
                     offset: 0,
-                    color: 'rgba(64, 224, 255, 0.3)',
+                    color: "rgba(64, 224, 255, 0.3)",
                   },
                   {
                     offset: 1,
-                    color: 'rgba(64, 224, 255, 0.05)',
+                    color: "rgba(64, 224, 255, 0.05)",
                   },
                 ],
               },
             },
             data: enteringData,
             emphasis: {
-              focus: 'series',
+              focus: "series",
             },
           },
           {
-            name: '出场车辆',
-            type: 'line',
+            name: "出场车辆",
+            type: "line",
             smooth: true,
-            symbol: 'none',
+            symbol: "none",
             lineStyle: {
               width: 1.5,
-              color: '#00ff88',
+              color: "#00ff88",
             },
             itemStyle: {
-              color: '#00ff88',
-              borderColor: '#fff',
+              color: "#00ff88",
+              borderColor: "#fff",
               borderWidth: 1,
             },
             areaStyle: {
               color: {
-                type: 'linear',
+                type: "linear",
                 x: 0,
                 y: 0,
                 x2: 0,
@@ -636,33 +708,33 @@ export default {
                 colorStops: [
                   {
                     offset: 0,
-                    color: 'rgba(0, 255, 136, 0.3)',
+                    color: "rgba(0, 255, 136, 0.3)",
                   },
                   {
                     offset: 1,
-                    color: 'rgba(0, 255, 136, 0.05)',
+                    color: "rgba(0, 255, 136, 0.05)",
                   },
                 ],
               },
             },
             data: exitingData,
             emphasis: {
-              focus: 'series',
+              focus: "series",
             },
           },
         ],
         tooltip: {
-          trigger: 'axis',
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-          borderColor: 'rgba(64, 224, 255, 0.5)',
+          trigger: "axis",
+          backgroundColor: "rgba(0, 0, 0, 0.8)",
+          borderColor: "rgba(64, 224, 255, 0.5)",
           borderWidth: 1,
           textStyle: {
-            color: '#fff',
+            color: "#fff",
           },
           axisPointer: {
-            type: 'cross',
+            type: "cross",
             lineStyle: {
-              color: 'rgba(64, 224, 255, 0.5)',
+              color: "rgba(64, 224, 255, 0.5)",
             },
           },
         },
@@ -671,7 +743,7 @@ export default {
         },
         animation: true,
         animationDuration: 1000,
-        animationEasing: 'cubicOut',
+        animationEasing: "cubicOut",
       });
     };
 
@@ -702,7 +774,7 @@ export default {
           updateLastUpdated();
         }
       } catch (error) {
-        console.error('获取实时进出数据失败:', error);
+        console.error("获取实时进出数据失败:", error);
         if (shouldUseMockRealtime) {
           chartData.value = createMockRealtimeData();
           updateLastUpdated();
@@ -723,24 +795,24 @@ export default {
         if (dashboardRes && dashboardRes.code === 200 && dashboardRes.data) {
           applyParkingLotsSummary(dashboardRes.data);
         } else if (dashboardRes) {
-          console.warn('街道停车数据格式异常:', dashboardRes);
+          console.warn("街道停车数据格式异常:", dashboardRes);
         }
 
         const spaceRes = parseApiResponse(spaceRaw);
         if (spaceRes && spaceRes.code === 200 && spaceRes.data) {
           applyParkingSpacesSummary(spaceRes.data);
         } else if (spaceRes) {
-          console.warn('公共泊车位数据格式异常:', spaceRes);
+          console.warn("公共泊车位数据格式异常:", spaceRes);
         }
 
         const deviceRes = parseApiResponse(deviceRaw);
         if (deviceRes && deviceRes.code === 200 && deviceRes.data) {
           applyDeviceSummary(deviceRes.data);
         } else if (deviceRes) {
-          console.warn('设备总览数据格式异常:', deviceRes);
+          console.warn("设备总览数据格式异常:", deviceRes);
         }
       } catch (error) {
-        console.error('获取大屏数据失败:', error);
+        console.error("获取大屏数据失败:", error);
       }
     };
 
@@ -749,12 +821,12 @@ export default {
       nextTick(() => initChart());
       fetchRealtimeData();
       realtimeTimer = setInterval(fetchRealtimeData, 30000);
-      window.addEventListener('resize', handleResize);
+      window.addEventListener("resize", handleResize);
     });
 
     onUnmounted(() => {
       if (realtimeTimer) clearInterval(realtimeTimer);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener("resize", handleResize);
       if (chartInstance) {
         chartInstance.dispose();
         chartInstance = null;
@@ -785,12 +857,12 @@ export default {
       devices,
       videos,
       chartRef,
-      lastUpdated, jiedao,
+      lastUpdated,
+      jiedao,
       erji,
       ganzhi,
 
       xingzhuang,
-
     };
   },
 };
@@ -807,14 +879,13 @@ export default {
   margin-left: 10px;
   height: 100%;
   gap: 10px;
-
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 5px
+  gap: 5px;
 }
 
 .chart-info {
@@ -907,8 +978,8 @@ export default {
   -webkit-text-fill-color: transparent;
   background-clip: text;
   text-fill-color: transparent;
-  text-shadow: 0 4px 8px rgba(120, 196, 254, .5);
-  font-family: 'PangMenZhengDao1', system-ui;
+  text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
+  font-family: "PangMenZhengDao1", system-ui;
   font-size: 22px;
 }
 
@@ -929,7 +1000,6 @@ export default {
   width: 100%;
   bottom: -5px;
   left: 0;
-
 }
 
 .stat-card {
@@ -939,9 +1009,7 @@ export default {
   /* 最小高度，保证 chart-area 有空间 */
   display: flex;
   flex-direction: column;
-
 }
-
 
 .stat-card.chart-card {
   flex: 1;
@@ -958,10 +1026,9 @@ export default {
 }
 
 .stat-value {
-  font-size: 18pt;
-  font-weight: bold;
-  color: #4dd700;
-  /* text-shadow: 0 0 15px rgba(0, 255, 136, 0.8); */
+  font-size: 26px;
+  color: #ffffffff;
+  font-family: "PangMenZhengDao1", system-ui;
 }
 
 .stat-breakdown {
@@ -976,9 +1043,11 @@ export default {
   padding: 15px;
   background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
   border: 1px solid;
-  border-image-source: linear-gradient(180deg,
-      rgba(135, 198, 244, 0.2) 0%,
-      rgba(135, 198, 244, 0.7) 100%);
+  border-image-source: linear-gradient(
+    180deg,
+    rgba(135, 198, 244, 0.2) 0%,
+    rgba(135, 198, 244, 0.7) 100%
+  );
   border-image-slice: 1;
 }
 
@@ -1004,9 +1073,11 @@ export default {
   min-height: 180px;
   background: linear-gradient(180deg, #5386ad1a, #5386ad66 98%);
   border: 1px solid;
-  border-image-source: linear-gradient(180deg,
-      rgba(135, 198, 244, 0.2) 0%,
-      rgba(135, 198, 244, 0.7) 100%);
+  border-image-source: linear-gradient(
+    180deg,
+    rgba(135, 198, 244, 0.2) 0%,
+    rgba(135, 198, 244, 0.7) 100%
+  );
   border-image-slice: 1;
 }
 
@@ -1070,9 +1141,9 @@ export default {
 }
 
 .breakdown-value {
-  font-size: 18pt;
-  font-weight: bold;
-  color: #0784ea;
+  font-size: 22px;
+font-family: "PangMenZhengDao1", system-ui;
+  color: #ffffff;
 }
 
 .legend-label {

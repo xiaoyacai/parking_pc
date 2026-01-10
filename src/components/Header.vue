@@ -14,54 +14,54 @@
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted } from 'vue';
-import { getRemoteWeather } from '../api/weather';
+import { ref, onMounted, onUnmounted } from "vue";
+import { getRemoteWeather } from "../api/weather";
 
 export default {
-  name: 'Header',
+  name: "Header",
   setup() {
-    const temperature = ref('28℃');
-    const weather = ref('阴天');
-    const wind = ref('东南风2级');
-    const currentDate = ref('');
-    const currentTime = ref('');
+    const temperature = ref("5°C");
+    const weather = ref("晴天");
+    const wind = ref("东风2级");
+    const currentDate = ref("");
+    const currentTime = ref("");
     let timer = null;
     let weatherTimer = null;
     let weatherInFlight = false;
 
     const updateDateTime = () => {
       const now = new Date();
-      currentDate.value = now.toLocaleDateString('zh-CN', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
+      currentDate.value = now.toLocaleDateString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
       });
-      currentTime.value = now.toLocaleTimeString('zh-CN', {
+      currentTime.value = now.toLocaleTimeString("zh-CN", {
         hour12: false,
       });
     };
 
-    const normalizeTemperature = value => {
+    const normalizeTemperature = (value) => {
       if (value === undefined || value === null) return null;
       const str = String(value).trim();
       if (!str) return null;
-      if (/℃|°C/.test(str)) return str.replace('°C', '℃');
+      if (/℃|°C/.test(str)) return str.replace("°C", "℃");
       const num = Number(str);
       if (Number.isFinite(num)) return `${num}℃`;
       return str;
     };
 
     const pickFirst = (obj, keys) => {
-      if (!obj || typeof obj !== 'object') return undefined;
+      if (!obj || typeof obj !== "object") return undefined;
       for (const key of keys) {
         const v = obj[key];
-        if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+        if (v !== undefined && v !== null && String(v).trim() !== "") return v;
       }
       return undefined;
     };
 
-    const applyWeatherResponse = res => {
-      const toObject = value => (Array.isArray(value) ? value[0] : value);
+    const applyWeatherResponse = (res) => {
+      const toObject = (value) => (Array.isArray(value) ? value[0] : value);
       const candidates = [
         toObject(res),
         toObject(res?.data),
@@ -75,22 +75,41 @@ export default {
 
       for (const obj of candidates) {
         const temp = normalizeTemperature(
-          pickFirst(obj, ['temperature', 'temp', 'tmp', 't', 'wendu', 'tempC', 'temp_c'])
+          pickFirst(obj, [
+            "temperature",
+            "temp",
+            "tmp",
+            "t",
+            "wendu",
+            "tempC",
+            "temp_c",
+          ])
         );
         if (temp) temperature.value = temp;
 
-        const w = pickFirst(obj, ['weather', 'weatherText', 'text', 'type', 'tq']);
+        const w = pickFirst(obj, [
+          "weather",
+          "weatherText",
+          "text",
+          "type",
+          "tq",
+        ]);
         if (w) weather.value = String(w);
 
         const wi = pickFirst(obj, [
-          'wind',
-          'windText',
-          'wind_direction',
-          'windDirection',
-          'windDir',
-          'fengxiang',
+          "wind",
+          "windText",
+          "wind_direction",
+          "windDirection",
+          "windDir",
+          "fengxiang",
         ]);
-        const wl = pickFirst(obj, ['wind_strength', 'windLevel', 'windPower', 'fengli']);
+        const wl = pickFirst(obj, [
+          "wind_strength",
+          "windLevel",
+          "windPower",
+          "fengli",
+        ]);
         if (wi && wl) wind.value = `${wi}${wl}`;
         else if (wi) wind.value = String(wi);
         else if (wl) wind.value = String(wl);
@@ -104,10 +123,12 @@ export default {
       weatherInFlight = true;
       try {
         const res = await getRemoteWeather();
+        console.log(res, "天气");
+
         applyWeatherResponse(res);
       } catch (e) {
         // 保留上次展示值即可
-        console.warn('[weather] fetch failed', e);
+        console.warn("[weather] fetch failed", e);
       } finally {
         weatherInFlight = false;
       }
@@ -146,11 +167,10 @@ export default {
   align-items: flex-start;
   justify-content: space-between;
   padding: 0 30px;
-  background: url('../assets/images/header.png') no-repeat center center;
+  background: url("../assets/images/header.png") no-repeat center center;
   width: 100%;
   height: 10%;
   flex-shrink: 0;
-
 }
 
 .header-title {
@@ -162,7 +182,7 @@ export default {
   background-clip: text;
   text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
-  font-family: 'PangMenZhengDao1', system-ui;
+  font-family: "PangMenZhengDao1", system-ui;
   font-size: 44px;
   transform: scale(1, 0.9);
   transform-origin: center;
@@ -174,8 +194,6 @@ export default {
   pointer-events: auto;
   cursor: pointer;
   padding-top: 1%;
-
-
 }
 
 .weather-info {
@@ -185,6 +203,7 @@ export default {
   gap: 20px;
   font-size: 20px;
   color: #ffffff;
+  min-width: 300px;
 }
 
 .weather-icon {

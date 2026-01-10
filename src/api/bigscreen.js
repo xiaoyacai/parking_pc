@@ -42,3 +42,12 @@ export function getSpaceSummary(params) {
 export function getDeviceSummary(params) {
   return request.get('/parking/bigscreen/device-summary', { params });
 }
+
+export function getCamera(params){
+  return request.get(' http://10.224.15.246:80/webadmin/api/public/v4/devices/org',{params})
+}
+
+//获取车位信息
+export function getSpaceInfo(params){
+  return request.get('/parking/parking_space/list',{params})
+}

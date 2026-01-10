@@ -2,7 +2,7 @@
   <div class="screen-root">
     <div class="screen" ref="screenRef">
       <div class="app">
-        <MapPanel :class="{ 'map-top': isMapTop }" />
+        <MapPanel :selected-dept-id="selectedDeptId" :class="{ 'map-top': isMapTop }" />
 
         <div class="side-overlay" :style="{ backgroundImage: `url(${backgroundImg})` }"></div>
 

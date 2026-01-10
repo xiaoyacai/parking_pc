@@ -30,23 +30,11 @@
           var href = window.location && window.location.href ? window.location.href : '';
           console.log('[SSO] bootstrap: incoming href =', href);
 
-          // 优先检查本地是否已有有效的 token
+          // 注意：即使本地/缓存里已有 token，也不能跳过 SSO 登录；
+          // 只要 URL 中存在 code，就必须把 code 传给后端完成登录换取最新 token。
           var existingToken = localStorage.getItem('auth_token') || localStorage.getItem('Admin-Token');
           if (existingToken) {
-            console.log('[SSO] bootstrap: 本地已有 token,跳过 SSO 登录');
-
-            // 如果 URL 中有 code 参数,清除它以避免刷新时重复使用
-            var url = new URL(href);
-            var code = url.searchParams.get('code');
-            if (code) {
-              console.log('[SSO] bootstrap: 清除 URL 中的 code 参数');
-              url.searchParams.delete('code');
-              // 使用 replaceState 清除 code,不会触发页面刷新
-              window.history.replaceState({}, document.title, url.toString());
-            }
-
-            window.__SSO_DEBUG_RESULT__ = { ok: true, reason: 'has_local_token' };
-            return;
+            console.log('[SSO] bootstrap: 检测到本地已有 token，但仍将按 code 执行 SSO 登录');
           }
 
           var url = new URL(href);

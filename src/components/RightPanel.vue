@@ -974,9 +974,9 @@ export default {
 }
 
 .status-value {
-  font-size: 18pt;
-  font-weight: bold;
-  color: #0784ea;
+  font-size:22px;
+font-family: "PangMenZhengDao1", system-ui;
+  color: #ffffffff;
 }
 
 .metrics-grid {

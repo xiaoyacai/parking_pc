@@ -26,6 +26,7 @@ export default {
   },
   setup(props) {
     const CZY_LOCATE_LAYER_ID = "__czy_locate__";
+    const CZY_SPACES_LAYER_ID = "__czy_spaces__";
     const REDIO_LOCATE_LAYER_ID = "__redio_locate__";
     const REDIO_RADIALS_LAYER_ID = "__redio_radials__";
     const HOVER_POPUP_ID = "hover-layerid";
@@ -473,19 +474,15 @@ export default {
         const startDrawNewLayers = () => {
           if (drawToken !== czyDrawSeq) return;
 
-          const batchLayerIds = [];
           const total = entries.length;
-          const batchCount = Math.ceil(total / DRAW_BATCH_SIZE);
-          for (let i = 0; i < batchCount; i += 1) {
-            batchLayerIds.push(
-              `CZY_SPACES_${drawToken}_${String(i + 1).padStart(3, "0")}`
-            );
-          }
-
-          lastCzyLayerIds = batchLayerIds;
-          czyLayerIdSet = new Set(batchLayerIds);
-          czySpaceIdSet = new Set(entries.map(([id]) => id));
+          lastCzyLayerIds = [CZY_SPACES_LAYER_ID];
+          czyLayerIdSet = new Set([CZY_SPACES_LAYER_ID]);
+          czySpaceIdSet = new Set(entries.map(([id]) => String(id)));
           rebuildHoverLayerIdSet();
+
+          if (typeof WAYZMap.removeLayerById === "function") {
+            WAYZMap.removeLayerById(CZY_SPACES_LAYER_ID);
+          }
 
           const hasPerformanceNow =
             typeof performance !== "undefined" &&
@@ -494,7 +491,7 @@ export default {
           const startedAt = hasPerformanceNow ? performance.now() : Date.now();
 
           let index = 0;
-          let batchIndex = 0;
+          const geometrys = [];
 
           const tick = () => {
             if (drawToken !== czyDrawSeq) return;
@@ -513,22 +510,18 @@ export default {
             }
 
             const end = Math.min(index + DRAW_BATCH_SIZE, total);
-            const layerId =
-              batchLayerIds[batchIndex] ||
-              `CZY_SPACES_${drawToken}_${String(batchIndex + 1).padStart(3, "0")}`;
-            const geometrys = [];
             for (let i = index; i < end; i += 1) {
               const [id, ring] = entries[i];
               geometrys.push({
-                lineId: id,
-                name: id,
+                lineId: String(id),
+                name: String(id),
                 rings: [ring],
               });
               console.log(`[MapPanel] 绘制车位: ${id} (${i + 1}/${total})`);
             }
 
             WAYZMap.addPolygonToMap({
-              layerId,
+              layerId: CZY_SPACES_LAYER_ID,
               isGoLocate: false,
               isblock: true,
               legendVisible: false,
@@ -543,7 +536,6 @@ export default {
             });
 
             index = end;
-            batchIndex += 1;
 
             if (index < total) {
               console.log(

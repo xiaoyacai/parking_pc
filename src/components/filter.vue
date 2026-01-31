@@ -483,12 +483,26 @@ export default {
 
     // 选择停车场
     const selectParking = (parking) => {
+      console.log('='.repeat(60));
+      console.log('[Filter] 停车场下拉框 - 选择数据详情');
+      console.log('='.repeat(60));
+      console.log('[选中的停车场对象]:', parking);
+      console.log('[停车场名称 (label)]:', parking.label);
+      console.log('[停车场ID (value)]:', parking.value);
+      console.log('[停车场原始数据 (raw)]:', parking.raw);
+      console.log('---');
+      console.log('[当前所有停车场选项]:', parkingOptions.value);
+      console.log('[停车场选项数量]:', parkingOptions.value.length);
+      console.log('---');
+      console.log('[当前选择的停车场类型]:', selectedParkingType.value);
+      console.log('[当前选择的行政区路径]:', selectedAreaPath.value);
+      console.log('='.repeat(60));
+
       selectedParking.value = parking.value;
       activeDropdown.value = null;
 
       // 不在这里定位，交给 MapPanel 处理
       // MapPanel 会在绘制完停车场撒点后，根据 pId 自动定位到对应的停车场图标
-      console.log('[Filter] 选择停车场:', parking.label, 'ID:', parking.value);
 
       handleSearch();
     };

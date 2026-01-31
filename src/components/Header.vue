@@ -1,12 +1,26 @@
 <template>
   <header class="header">
-    <div class="weather-info">
-      <span class="temperature">{{ temperature }}</span>
-      <span>{{ weather }}</span>
-      <span>{{ wind }}</span>
-    </div>
+    <template v-if="parkingDetail">
+      <div class="parking-detail-left">
+        <button class="back-btn" @click="handleBack">
+          <img :src="backIcon" alt="返回" class="back-icon" />
+        </button>
+        <div class="parking-name">
+          {{ parkingDetail.parking?.pName || "停车场" }}
+        </div>
+      </div>
+    </template>
+    <template v-else>
+      <div class="weather-info">
+        <span class="temperature">{{ temperature }}</span>
+        <span>{{ weather }}</span>
+        <span>{{ wind }}</span>
+      </div>
+    </template>
+
     <div class="header-title">东明路街道智慧停车</div>
-    <div class="weather-info">
+
+    <div class="weather-info right-info">
       <span>{{ currentDate }}</span>
       <span>{{ currentTime }}</span>
     </div>
@@ -16,10 +30,18 @@
 <script>
 import { ref, onMounted, onUnmounted } from "vue";
 import { getRemoteWeather } from "../api/weather";
+import backIcon from "../assets/images/6bfe3d6327ff76397febc22d26e36630.png";
 
 export default {
   name: "Header",
-  setup() {
+  props: {
+    parkingDetail: {
+      type: Object,
+      default: null,
+    },
+  },
+  emits: ["exit-parking-detail"],
+  setup(props, { emit }) {
     const temperature = ref("5°C");
     const weather = ref("晴天");
     const wind = ref("东风2级");
@@ -83,7 +105,7 @@ export default {
             "wendu",
             "tempC",
             "temp_c",
-          ])
+          ]),
         );
         if (temp) temperature.value = temp;
 
@@ -141,6 +163,11 @@ export default {
       weatherTimer = setInterval(refreshWeather, 10 * 60 * 1000);
     });
 
+    const handleBack = () => {
+      console.log("[Header] 点击返回");
+      emit("exit-parking-detail");
+    };
+
     onUnmounted(() => {
       if (timer) {
         clearInterval(timer);
@@ -156,6 +183,8 @@ export default {
       currentTime,
       temperature,
       wind,
+      handleBack,
+      backIcon,
     };
   },
 };
@@ -180,7 +209,6 @@ export default {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
   font-family: "PangMenZhengDao1", system-ui;
   font-size: 44px;
@@ -189,7 +217,6 @@ export default {
   letter-spacing: 8px;
   text-align: center;
   margin: 0;
-  /* margin-top: 0.5rem; */
   position: relative;
   pointer-events: auto;
   cursor: pointer;
@@ -204,6 +231,18 @@ export default {
   font-size: 20px;
   color: #ffffff;
   min-width: 300px;
+}
+
+.parking-detail-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.weather-info.right-info {
+  justify-content: flex-end;
+  margin-right: 0px;
 }
 
 .weather-icon {
@@ -249,5 +288,63 @@ export default {
   font-weight: bold;
   color: #00ff88;
   text-shadow: 0 0 10px rgba(0, 255, 136, 0.6);
+}
+
+.parking-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+  padding: 0 30px;
+  box-sizing: border-box;
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(60, 224, 206, 0.2),
+    rgba(60, 224, 206, 0.1)
+  );
+  border: 1px solid rgba(60, 224, 206, 0.4);
+  border-radius: 4px;
+  color: #3cdace;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  outline: none;
+}
+
+.back-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.back-btn:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(60, 224, 206, 0.3),
+    rgba(60, 224, 206, 0.2)
+  );
+  border-color: rgba(60, 224, 206, 0.6);
+  transform: translateX(-2px);
+}
+
+.back-btn:active {
+  transform: translateX(-1px);
+}
+
+.parking-name {
+  font-size: 20px;
+  font-weight: 500;
+  color: #fff;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px rgba(60, 224, 206, 0.3);
 }
 </style>

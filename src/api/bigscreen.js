@@ -51,3 +51,41 @@ export function getCamera(params){
 export function getSpaceInfo(params){
   return request.get('/parking/parking_space/list',{params})
 }
+
+//获取监控设备列表
+export function listMonitor(params){
+  return request.get('/parking/parking_monitor/list',{params})
+}
+
+//获取停车场列表
+export function getParkingLotList(params){
+  return request.get('/parking/parking_lot/list',{params})
+}
+
+//获取停车场详情
+export function getParkingLotDetail(lotId){
+  if (!lotId) {
+    return Promise.reject(new Error('缺少停车场ID参数'));
+  }
+  return request.get(`/parking/parking_lot/${lotId}`)
+}
+
+//获取停车区域详情
+export function getParkingAreaDetail(params){
+  // 后端期望 RESTful 风格：/parking/parking_area/{id}
+  const id = params.id || params.areaId;
+  if (!id) {
+    return Promise.reject(new Error('缺少区域ID参数'));
+  }
+  return request.get(`/parking/parking_area/${id}`)
+}
+
+//获取停车区域列表
+export function getParkingAreaList(params){
+  return request.get('/parking/parking_area/list',{params})
+}
+
+//获取告警工单列表
+export function getParkingEventList(params){
+  return request.get('/parking/parking_event/list',{params})
+}

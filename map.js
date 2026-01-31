@@ -1,6 +1,6 @@
 const iframeId = "myiframe";
 // 这个变量在 webpack.config.js 中被替换掉，本地调试时指向本地，上线时指向 http://10.242.181.248:5236
-const pageUrl = `http://10.242.181.248:5236`;
+const pageUrl = `http://10.220.111.128:18003`;
 // const pageUrl = `http://localhost:8080`
 
 // 接口1：初始化
@@ -9,7 +9,7 @@ function initMap(id, loadFunc, clickFunc, style, params) {
     {
       initMap: { id, style, params },
     },
-    pageUrl
+    pageUrl,
   );
   window.top.addEventListener(
     "message",
@@ -26,7 +26,7 @@ function initMap(id, loadFunc, clickFunc, style, params) {
         }
       }
     },
-    false
+    false,
   );
 }
 function removeLayerById(layerId) {
@@ -34,7 +34,7 @@ function removeLayerById(layerId) {
     {
       removeLayerById: { layerId },
     },
-    pageUrl
+    pageUrl,
   );
 }
 function setLayerVisibleById(option) {
@@ -42,7 +42,7 @@ function setLayerVisibleById(option) {
     {
       setLayerVisibleById: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 地图返回全景视角
@@ -51,7 +51,7 @@ function goToInitialExtent() {
     {
       goToInitialExtent: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 单个街镇定位缩放
@@ -60,7 +60,7 @@ function goToStreetByName(option) {
     {
       goToStreetByName: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 清除街镇定位
@@ -69,7 +69,7 @@ function clearStreetLocateLayer() {
     {
       clearStreetLocateLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 单个居委定位缩放
@@ -78,7 +78,7 @@ function goToCommitteeByName(option) {
     {
       goToCommitteeByName: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 清除居委定位
@@ -87,7 +87,7 @@ function clearCommitteeLocate() {
     {
       clearCommitteeLocate: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 图层过滤
@@ -96,7 +96,7 @@ function setLayerFilter(option) {
     {
       setLayerFilter: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 清除过滤
@@ -105,7 +105,7 @@ function clearFilter(option) {
     {
       clearFilter: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 定位到点
@@ -114,7 +114,7 @@ function goToPoint(option) {
     {
       goToPoint: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 定位到四至
@@ -123,7 +123,7 @@ function goToBound(option) {
     {
       goToBound: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 //
@@ -132,7 +132,7 @@ function fitLayers(option) {
     {
       fitLayers: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 重置地图
@@ -141,7 +141,7 @@ function ResetMap() {
     {
       ResetMap: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 //清空所有图层
@@ -150,7 +150,7 @@ function ResetLayer() {
     {
       ResetLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 //清空所有图层
@@ -159,7 +159,7 @@ function ClearMap() {
     {
       ResetLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 清除图层
@@ -168,7 +168,7 @@ function clearLayerById(layerId) {
     {
       clearLayerById: layerId,
     },
-    pageUrl
+    pageUrl,
   );
 }
 //图层开关
@@ -177,7 +177,7 @@ function setVisibleLayers(opt) {
     {
       setVisibleLayers: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 接口2：撒点
@@ -186,7 +186,7 @@ function addPointsToMap(option) {
     {
       addPointsToMap: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 接口2：撒线
@@ -195,20 +195,21 @@ function addPolylineToMap(option) {
     {
       addPolylineToMap: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
 // 接口3：闪烁已撒的点
-function pointFlicker(id, isGoto) {
+function pointFlicker(layerId, id, isGoto) {
   document.getElementById(iframeId).contentWindow.postMessage(
     {
       pointFlicker: {
+        layerId,
         id,
         isGoto,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -218,7 +219,7 @@ function closePointFlicker() {
     {
       closePointFlicker: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -232,7 +233,7 @@ function pointHighLight(id, isGoto, highlightSize) {
         highlightSize,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -244,7 +245,7 @@ function closePointHighLight(id) {
         id,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -254,7 +255,7 @@ function addPointsToMapUnique(opt) {
     {
       addPointsToMapUnique: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -264,7 +265,7 @@ function addPointsToCluster(opt) {
     {
       addPointsToCluster: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -274,7 +275,7 @@ function closeCluster() {
     {
       closeCluster: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -287,7 +288,7 @@ function pointHeatLayer(heatRender) {
         heatRender,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -297,7 +298,7 @@ function closePointHeatLayer() {
     {
       closePointHeatLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -308,7 +309,7 @@ function measureLength() {
     {
       measureLength: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -318,7 +319,7 @@ function measureSquare() {
     {
       measureSquare: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -330,7 +331,7 @@ function ZoomOut(index) {
         index,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -342,7 +343,7 @@ function ZoomIn(index) {
         index,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -352,7 +353,7 @@ function doOnMapCenter() {
     {
       doOnMapCenter: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -362,7 +363,7 @@ function doOnMapLevel() {
     {
       doOnMapLevel: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -372,7 +373,7 @@ function clearDraw() {
     {
       clearDraw: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -382,7 +383,7 @@ function doOndrawPoint() {
     {
       doOndrawPoint: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -392,7 +393,7 @@ function doOnUndoLastPoint() {
     {
       doOnUndoLastPoint: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -402,7 +403,7 @@ function doOnDrawPolygonSquare() {
     {
       doOnDrawPolygonSquare: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -412,7 +413,7 @@ function doOnDrawPolygon() {
     {
       doOnDrawPolygon: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -422,7 +423,7 @@ function doOnDrawPolygonCircle() {
     {
       doOnDrawPolygonCircle: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 画面
@@ -431,7 +432,7 @@ function addPolygonToMap(opt) {
     {
       addPolygonToMap: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 中心点画圆
@@ -440,7 +441,7 @@ function drawCircleByPointAndRadius(opt) {
     {
       drawCircleByPointAndRadius: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 接口20：高亮街道
@@ -454,7 +455,7 @@ function doOnLightArea(type, where, colorList, orderField) {
         orderField,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -466,17 +467,17 @@ function showPopup(popsArray) {
         popsArray,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
 // 接口22：关闭自定义弹窗
-function closePopup() {
+function closePopup(id) {
   document.getElementById(iframeId).contentWindow.postMessage(
     {
-      closePopup: {},
+      closePopup: { id },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -486,7 +487,7 @@ function doOpenHeatLayer() {
     {
       doOpenHeatLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -496,7 +497,7 @@ function doCloseHeatLayer() {
     {
       doCloseHeatLayer: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -511,7 +512,7 @@ function doOnMapSetCenter(x, y, zoom, pitch) {
         pitch,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -524,7 +525,7 @@ function doOpenFeatureLayerByName(layerName, layerVisible) {
         layerVisible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -534,7 +535,7 @@ function ViewChange() {
     {
       ViewChange: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -547,7 +548,7 @@ function openBuilding(visible, colorList) {
         colorList,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -562,7 +563,7 @@ function queryComponentByExtent(extentType, component) {
         component,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -575,7 +576,7 @@ function queryStreetByXY(x, y) {
         y,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -590,7 +591,7 @@ function openLayerByName(visible, name, where, type) {
         type,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -605,7 +606,7 @@ function gotoStreet(visible, name) {
         name,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -619,7 +620,7 @@ function AerialFilm(visible = true) {
         visible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -633,7 +634,7 @@ function queryAddress(name) {
         name,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -647,7 +648,7 @@ function PudongCommunity(visible, style, filter, isGoto) {
         isGoto,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 function PudongNeighborhood(visible, style, filter, isGoto) {
@@ -660,7 +661,7 @@ function PudongNeighborhood(visible, style, filter, isGoto) {
         isGoto,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 function PudongGrid(visible, style, filter, isGoto) {
@@ -673,7 +674,33 @@ function PudongGrid(visible, style, filter, isGoto) {
         isGoto,
       },
     },
-    pageUrl
+    pageUrl,
+  );
+}
+function HighlightRoad(visible, roadName, style, isGoto) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      HighlightRoad: {
+        visible,
+        roadName,
+        style,
+        isGoto,
+      },
+    },
+    pageUrl,
+  );
+}
+function highlightRoadDongming(visible, roads, style, isGoto) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      highlightRoadDongming: {
+        visible,
+        roads,
+        style,
+        isGoto,
+      },
+    },
+    pageUrl,
   );
 }
 function searchAroundResident(opt) {
@@ -685,7 +712,7 @@ function searchAroundResident(opt) {
         radius: opt.radius,
       },
     },
-    pageUrl
+    pageUrl,
   );
 
   window.top.addEventListener(
@@ -702,7 +729,7 @@ function searchAroundResident(opt) {
     },
     {
       once: true,
-    }
+    },
   );
 }
 
@@ -714,7 +741,7 @@ function SurfaceRoadCondition(visible) {
         visible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -726,7 +753,7 @@ function FastRoadCondition(visible) {
         visible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -738,7 +765,7 @@ function QQTraffic(visible) {
         visible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -748,7 +775,7 @@ function changeMapTheme(type) {
     {
       changeMapTheme: { type },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -758,7 +785,7 @@ function showBorder(option) {
     {
       showBorder: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -768,7 +795,7 @@ function showShadow(option) {
     {
       showShadow: option,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 接口42：打开蓝色地图
@@ -777,7 +804,7 @@ function changeBlueMap() {
     {
       changeBlueMap: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -789,7 +816,7 @@ function AddCorrugatedPoint(list) {
         list,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -799,7 +826,7 @@ function closeCorrugatedPoint() {
     {
       closeCorrugatedPoint: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -814,7 +841,7 @@ function echartsRoute(testData, color, img, imgSize) {
         imgSize,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -824,7 +851,7 @@ function closeEchartsRoute() {
     {
       closeEchartsRoute: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -836,7 +863,7 @@ function showStreetAreaAndName(visible) {
         visible,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 街镇色块图展示
@@ -845,7 +872,7 @@ function showStreetArea(opt) {
     {
       showStreetArea: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 街镇色块图清除
@@ -854,7 +881,7 @@ function closeStreetArea(opt) {
     {
       closeStreetArea: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 天气特效
@@ -863,7 +890,7 @@ function openWeatherEffect(type) {
     {
       openWeatherEffect: { type },
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 关闭特效
@@ -872,7 +899,7 @@ function closeWeatherEffect() {
     {
       closeWeatherEffect: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -882,7 +909,7 @@ function showHeatMap(opt) {
     {
       showHeatMap: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 热力图关闭
@@ -891,7 +918,7 @@ function closeHeatMap() {
     {
       closeHeatMap: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 三维热力图
@@ -900,7 +927,7 @@ function showHeatMap3D(opt) {
     {
       showHeatMap3D: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 撒线轨迹功能
@@ -909,7 +936,7 @@ function addTrackPolylineToMap(opt) {
     {
       addTrackPolylineToMap: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 轨迹播放功能
@@ -918,7 +945,7 @@ function playTrackPoints(opt) {
     {
       playTrackPoints: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 特效围栏
@@ -927,7 +954,7 @@ function showEffectLayer(opt) {
     {
       showEffectLayer: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -936,7 +963,7 @@ function showEffectIconRevolve(opt) {
     {
       showEffectIconRevolve: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 // 接口48：关闭街镇边界及标注，调用接口36，visible = false
@@ -947,7 +974,7 @@ function 缓冲区查询(getdata) {
     {
       缓冲区查询: {},
     },
-    pageUrl
+    pageUrl,
   );
   window.addEventListener(
     "message",
@@ -960,7 +987,7 @@ function 缓冲区查询(getdata) {
         }
       }
     },
-    false
+    false,
   );
 }
 function 画面查询(getdata) {
@@ -968,7 +995,7 @@ function 画面查询(getdata) {
     {
       画面查询: {},
     },
-    pageUrl
+    pageUrl,
   );
   window.addEventListener(
     "message",
@@ -981,7 +1008,7 @@ function 画面查询(getdata) {
         }
       }
     },
-    false
+    false,
   );
 }
 function setBufferDis(opt) {
@@ -989,7 +1016,7 @@ function setBufferDis(opt) {
     {
       setBufferDis: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 function clearBuffer(opt) {
@@ -997,7 +1024,7 @@ function clearBuffer(opt) {
     {
       clearBuffer: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 function queryByBuffer(opt) {
@@ -1005,7 +1032,7 @@ function queryByBuffer(opt) {
     {
       queryByBuffer: opt,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1014,7 +1041,7 @@ function pixelToShxy(x, y) {
     {
       pixelToShxy: { x, y },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1023,7 +1050,7 @@ function shxyToPixel(x, y) {
     {
       shxyToPixel: { x, y },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1032,7 +1059,7 @@ function addFangxunTrace(id, style) {
     {
       addFangxunTrace: { id, style },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1041,7 +1068,7 @@ function playFangxunTrace(id, startTime, endTime) {
     {
       playFangxunTrace: { id, startTime, endTime },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1050,7 +1077,7 @@ function stopFangxunTrace(id) {
     {
       stopFangxunTrace: { id },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1059,7 +1086,7 @@ function removeFangxunTrace(id) {
     {
       removeFangxunTrace: { id },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1068,7 +1095,7 @@ function addbubbles(options) {
     {
       addbubbles: options,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1077,7 +1104,7 @@ function setPadding(options) {
     {
       setPadding: options,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1086,7 +1113,7 @@ function panByPixel(options) {
     {
       panByPixel: options,
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1098,7 +1125,7 @@ function setLayerStyle(layerId, style) {
         style,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1109,7 +1136,7 @@ function setMapCursor(cursor) {
         cursor,
       },
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1119,7 +1146,7 @@ function showBasemapPOI() {
     {
       showBasemapPOI: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1129,7 +1156,7 @@ function hideBasemapPOI() {
     {
       hideBasemapPOI: {},
     },
-    pageUrl
+    pageUrl,
   );
 }
 
@@ -1139,10 +1166,84 @@ function flyTo(options) {
     {
       flyTo: options,
     },
-    pageUrl
+    pageUrl,
   );
 }
-
+// 坐标转换
+function coordinateTransform(opt, callback) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      coordinateTransform: opt,
+    },
+    pageUrl,
+  );
+  window.top.addEventListener(
+    "message",
+    function (e) {
+      var data = e.data;
+      switch (data.method) {
+        case "coordinateTransformRes":
+          if (callback) {
+            callback(data);
+          }
+          break;
+      }
+    },
+    {
+      once: true,
+    },
+  );
+}
+function switchScene(scene) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      switchScene: scene,
+    },
+    pageUrl,
+  );
+}
+function saveBookmark(bookmarkId) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      saveBookmark: bookmarkId,
+    },
+    pageUrl,
+  );
+}
+function replayBookmark(bookmarkId) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      replayBookmark: bookmarkId,
+    },
+    pageUrl,
+  );
+}
+// 演示管理
+function presentation(method) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      presentation: method,
+    },
+    pageUrl,
+  );
+}
+function showCameraLayer(opt) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      showCameraLayer: opt,
+    },
+    pageUrl,
+  );
+}
+// 播放3D视频
+function play3dVideo(opt) {
+  document.getElementById(iframeId).contentWindow.postMessage(
+    {
+      play3dVideo: opt,
+    },
+    pageUrl,
+  );
+}
 export {
   initMap,
   removeLayerById,
@@ -1191,6 +1292,8 @@ export {
   PudongCommunity,
   PudongNeighborhood,
   PudongGrid,
+  HighlightRoad,
+  highlightRoadDongming,
   FastRoadCondition,
   QQTraffic,
   changeBlueMap,
@@ -1248,4 +1351,11 @@ export {
   hideBasemapPOI,
   fitLayers,
   flyTo,
+  coordinateTransform,
+  switchScene,
+  saveBookmark,
+  replayBookmark,
+  presentation,
+  showCameraLayer,
+  play3dVideo,
 };

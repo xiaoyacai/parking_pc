@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地图加载页面</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">地图加载中...</div>
+  <div id="map-container"></div>
+
+  <script>
+    // 拦截所有网络请求，将硬编码的远程 URL 重写为代理路径
+    (function() {
+      const originalFetch = window.fetch;
+
+      window.fetch = function(...args) {
+        let url = args[0];
+
+        // 如果是字符串 URL，进行重写
+        if (typeof url === 'string') {
+          // 重写 ArcGIS API 资源 URL
+          if (url.includes('10.242.181.248:5236/arc_js_api')) {
+            url = url.replace('http://10.242.181.248:5236/arc_js_api', '/arc_js_api');
+            args[0] = url;
+          }
+          // 重写地图资源 URL
+          else if (url.includes('aimap.pudong.sh:5236')) {
+            url = url.replace('http://aimap.pudong.sh:5236', '/basemap-dongming');
+            args[0] = url;
+          }
+        }
+
+        return originalFetch.apply(this, args);
+      };
+
+      // 拦截 XMLHttpRequest
+      const originalOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+        if (typeof url === 'string') {
+          if (url.includes('10.242.181.248:5236/arc_js_api')) {
+            url = url.replace('http://10.242.181.248:5236/arc_js_api', '/arc_js_api');
+          }
+          else if (url.includes('aimap.pudong.sh:5236')) {
+            url = url.replace('http://aimap.pudong.sh:5236', '/basemap-dongming');
+          }
+        }
+        return originalOpen.call(this, method, url, ...rest);
+      };
+    })();
+  </script>

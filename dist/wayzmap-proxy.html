@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地图代理页面</title>
+  <style>
+    html, body, #map-container {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #remote-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    /* 隐藏字体加载错误 */
+    @font-face {
+      font-family: 'fallback-font';
+      src: local('Arial'), local('sans-serif');
+    }
+  </style>
+</head>
+<body>
+  <div id="map-container">
+    <iframe
+      id="remote-iframe"
+      src="/basemap-dongming/wayzmap.html"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock"
+    ></iframe>
+  </div>
+
+  <script>
+    // 转发 iframe 内的消息到父窗口
+    window.addEventListener('message', function(e) {
+      // 转发所有消息到父窗口
+      if (window.parent !== window) {
+        window.parent.postMessage(e.data, '*');
+      }
+    });
+
+    // 接收父窗口的消息并转发到 iframe
+    const iframe = document.getElementById('remote-iframe');
+    window.addEventListener('message', function(e) {
+      if (e.source === window.parent && iframe.contentWindow) {
+        iframe.contentWindow.postMessage(e.data, '*');
+      }
+    });
+  </script>
+</body>
+</html>

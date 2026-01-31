@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地图页面</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #map-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    #loading {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 16px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">地图加载中...</div>
+  <iframe id="map-iframe" src=""></iframe>
+
+  <script>
+    // 注册 Service Worker 来拦截字体请求
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/map-sw.js')
+        .then(registration => {
+          console.log('[主页面] Service Worker 注册成功:', registration.scope);
+
+          // 等待 Service Worker 激活后再加载 iframe
+          if (registration.active) {
+            loadMap();
+          } else {
+            registration.addEventListener('updatefound', () => {
+              const newWorker = registration.installing;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'activated') {
+                  loadMap();
+                }
+              });
+            });
+          }
+        })
+        .catch(error => {
+          console.error('[主页面] Service Worker 注册失败:', error);
+          // 即使注册失败也尝试加载地图
+          loadMap();
+        });
+    } else {
+      console.warn('[主页面] 浏览器不支持 Service Worker');
+      loadMap();
+    }
+
+    function loadMap() {
+      const iframe = document.getElementById('map-iframe');
+      const loading = document.getElementById('loading');
+
+      // 加载远程地图页面
+      iframe.src = '/basemap-dongming/wayzmap.html';
+
+      iframe.onload = () => {
+        loading.style.display = 'none';
+        console.log('[主页面] 地图 iframe 加载完成');
+      };
+
+      iframe.onerror = () => {
+        loading.textContent = '地图加载失败';
+        console.error('[主页面] 地图 iframe 加载失败');
+      };
+    }
+
+    // 转发 iframe 内的消息到父窗口
+    window.addEventListener('message', (e) => {
+      if (e.source === document.getElementById('map-iframe').contentWindow) {
+        // 转发消息到父窗口
+        if (window.parent !== window) {
+          window.parent.postMessage(e.data, '*');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -109,6 +109,10 @@ export default {
       type: [Number, String],
       default: null,
     },
+    parkingDetail: {
+      type: Object,
+      default: null,
+    },
   },
   setup(props) {
     const parkingLotsRedius = ref([

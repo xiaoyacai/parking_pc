@@ -3,7 +3,17 @@
     "allow": [
       "Bash(cat:*)",
       "Bash(npm run build:*)",
-      "Bash(dir:*)"
+      "Bash(dir:*)",
+      "Bash(git checkout:*)",
+      "WebFetch(domain:aimap.pudong.sh)",
+      "Bash(npm install:*)",
+      "Bash(powershell -Command \"Get-ChildItem | Select-Object -ExpandProperty Name\")",
+      "Bash(powershell -Command \"Rename-Item -Path ''行政区_下钻.png'' -NewName ''area-drill.png''; Rename-Item -Path ''行政区_下钻_选中.png'' -NewName ''area-drill-active.png''\")",
+      "Bash(powershell -Command \"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-ChildItem | ForEach-Object { if \\($_Name -like ''*下钻.png'' -and $_Name -notlike ''*选中*''\\) { Rename-Item $_FullName ''area-drill.png'' } }\")",
+      "Bash(powershell -Command \"Get-ChildItem *.png | Select-Object -First 1 | Rename-Item -NewName ''area-drill.png''\")",
+      "Bash(powershell -Command \"Get-ChildItem *.png | Where-Object { $_Name -ne ''area-drill.png'' } | Rename-Item -NewName ''area-drill-active.png''\")",
+      "Bash(powershell -Command \"Get-ChildItem | Where-Object Name -ne ''area-drill.png'' | Rename-Item -NewName ''area-drill-active.png''\")",
+      "Bash(git restore:*)"
     ]
   }
 }

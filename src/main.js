@@ -3,6 +3,8 @@ import App from './App.vue';
 import router from './router';
 import './style.css';
 import { login } from './api/bigscreen';
+import ElementPlus from 'element-plus';
+import 'element-plus/dist/index.css';
 
 async function bootstrap() {
   try {
@@ -36,6 +38,7 @@ async function bootstrap() {
 
   const app = createApp(App);
   app.use(router);
+  app.use(ElementPlus);
   app.mount('#app');
 }
 

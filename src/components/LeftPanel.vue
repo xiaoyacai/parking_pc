@@ -1,120 +1,78 @@
 <template>
   <div class="left-panel">
-    <!-- <img src="../assets/images/border.png" alt="title-left" class="border_img" /> -->
-    <!-- 街道停车数据统计 -->
-    <div class="title-top">
-      <div class="title-content">
-        <img :src="jiedao" alt="" />
-        <div class="section-title first-title">街道停车数据统计</div>
-      </div>
-      <img
-        src="../assets/images/line.png"
-        alt="title-left"
-        class="title-left"
-      />
-    </div>
-    <!-- 公共停车场总数 -->
-    <div class="stat-card">
-      <div class="stat-header">
-        <div class="title-content">
-          <img :src="erji" alt="" />
-          <div class="section-title">公共停车场总数</div>
-        </div>
-        <div class="stat-value">{{ parkingLots.total }}</div>
-      </div>
-      <div class="stat-breakdown">
-        <div
-          class="breakdown-item"
-          v-for="item in parkingLots.breakdown"
-          :key="item.type"
-        >
-          <img :src="item.icon" alt="park" class="breakdown-icon" />
-          <div>
-            <p class="breakdown-label">{{ item.label }}</p>
-            <p class="breakdown-value">{{ item.value }}</p>
+    <!-- 泊车位详情视图 -->
+    <template v-if="parkingDetail">
+      <div class="parking-detail-view">
+        <div class="detail-title">
+          <div class="title-content">
+            <img :src="jiedao" alt="" />
+            <div class="section-title first-title">泊车位信息</div>
           </div>
-        </div>
-      </div>
-    </div>
-    <!-- 公共泊车位总数 -->
-    <div class="stat-card">
-      <div class="stat-header">
-        <div class="title-content">
-          <img :src="erji" alt="" />
-          <div class="section-title">公共泊车位总数</div>
-        </div>
-        <div class="stat-value">{{ parkingSpaces.total }}</div>
-      </div>
-
-      <div class="stat-breakdown">
-        <div
-          class="breakdown-item"
-          v-for="item in parkingSpaces.breakdown"
-          :key="item.type"
-        >
-          <img :src="item.icon" alt="park" class="breakdown-icon" />
-          <div>
-            <p class="breakdown-label">{{ item.label }}</p>
-            <p class="breakdown-value">{{ item.value }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 智慧停车感知设备 -->
-    <div class="stat-card">
-      <div class="title-wrapper">
-        <div class="title-content">
-          <img :src="ganzhi" alt="" />
-
-          <div class="section-title first-title">智慧停车感知设备</div>
           <img
             src="../assets/images/line.png"
             alt="title-left"
             class="title-left"
           />
         </div>
-      </div>
-      <div class="stat-breakdown gap">
-        <div
-          class="breakdown-item2"
-          :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
-          v-for="item in devices.breakdown"
-          :key="item.type"
-        >
-          <img :src="item.icon" alt="park" class="breakdown-icon2" />
-          <div
-            :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']"
-          >
-            <p class="breakdown-label">{{ item.label }}</p>
-            <p class="breakdown-value2">{{ item.value }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- 实时监控画面 -->
-    <div class="stat-card chart-card">
-      <div class="title-wrapper">
-        <div class="section-header">
-          <div class="title-content">
-            <img :src="xingzhuang" alt="" />
-
-            <div class="section-title first-title">实时进出车辆统计</div>
-          </div>
-          <div class="chart-info">
-            <!-- <span class="last-updated">最后更新: {{ lastUpdated }}</span> -->
-            <div class="chart-legend">
-              <div class="legend-item">
-                <span class="legend-dot entering"></span>
-                <span class="legend-label">进场车辆</span>
-              </div>
-              <div class="legend-item">
-                <span class="legend-dot exiting"></span>
-                <span class="legend-label">出场车辆</span>
+        <div class="detail-top">
+          <div class="circle-card">
+            <div class="circle-outer">
+              <div class="circle-inner">
+                <div class="circle-number">{{ totalSpaces }}</div>
+                <div class="circle-label">总泊车位</div>
               </div>
             </div>
           </div>
+          <div class="free-card">
+            <div class="free-label">空闲泊车位</div>
+            <div class="free-value">{{ freeSpaces }}</div>
+          </div>
+        </div>
+
+        <div class="gauge-column">
+          <div class="gauge-card">
+            <div class="gauge-circle-wrapper">
+              <div class="gauge-circle" :style="usageGaugeStyle">
+                <div class="gauge-circle-inner">
+                  <div class="gauge-percent">{{ usagePercent }}%</div>
+                </div>
+              </div>
+            </div>
+            <div class="gauge-text">
+              <div class="gauge-label">泊车位使用率</div>
+              <div class="gauge-number">{{ usagePercent }}%</div>
+            </div>
+          </div>
+          <div class="gauge-card">
+            <div class="gauge-circle-wrapper">
+              <div class="gauge-circle warning" :style="congestionGaugeStyle">
+                <div class="gauge-circle-inner">
+                  <div class="gauge-percent">{{ usagePercent }}%</div>
+                </div>
+              </div>
+            </div>
+            <div class="gauge-text">
+              <div class="gauge-label">车位紧张指数</div>
+              <div class="gauge-number warning">{{ usagePercent }}%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-list">
+          <div class="stat-row" v-for="idx in 3" :key="idx">
+            <div class="stat-row-label">在场车辆数</div>
+            <div class="stat-row-value">{{ usedSpaces }} 辆</div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="title-top">
+        <div class="title-content">
+          <img :src="jiedao" alt="" />
+          <div class="section-title first-title">街道停车数据统计</div>
         </div>
         <img
           src="../assets/images/line.png"
@@ -122,16 +80,126 @@
           class="title-left"
         />
       </div>
-
-      <div class="chart-container">
-        <div ref="chartRef" class="chart-area"></div>
+      <!-- 公共停车场总数 -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="title-content">
+            <img :src="erji" alt="" />
+            <div class="section-title">公共停车场总数</div>
+          </div>
+          <div class="stat-value">{{ parkingLots.total }}</div>
+        </div>
+        <div class="stat-breakdown">
+          <div
+            class="breakdown-item"
+            v-for="item in parkingLots.breakdown"
+            :key="item.type"
+          >
+            <img :src="item.icon" alt="park" class="breakdown-icon" />
+            <div>
+              <p class="breakdown-label">{{ item.label }}</p>
+              <p class="breakdown-value">{{ item.value }}</p>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+      <!-- 公共泊车位总数 -->
+      <div class="stat-card">
+        <div class="stat-header">
+          <div class="title-content">
+            <img :src="erji" alt="" />
+            <div class="section-title">公共泊车位总数</div>
+          </div>
+          <div class="stat-value">{{ parkingSpaces.total }}</div>
+        </div>
+
+        <div class="stat-breakdown">
+          <div
+            class="breakdown-item"
+            v-for="item in parkingSpaces.breakdown"
+            :key="item.type"
+          >
+            <img :src="item.icon" alt="park" class="breakdown-icon" />
+            <div>
+              <p class="breakdown-label">{{ item.label }}</p>
+              <p class="breakdown-value">{{ item.value }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 智慧停车感知设备 -->
+      <div class="stat-card">
+        <div class="title-wrapper">
+          <div class="title-content">
+            <img :src="ganzhi" alt="" />
+
+            <div class="section-title first-title">智慧停车感知设备</div>
+            <img
+              src="../assets/images/line.png"
+              alt="title-left"
+              class="title-left"
+            />
+          </div>
+        </div>
+        <div class="stat-breakdown gap">
+          <div
+            class="breakdown-item2"
+            :class="{ 'breakdown-item-full-width': item.type === 'sensors' }"
+            v-for="item in devices.breakdown"
+            :key="item.type"
+          >
+            <img :src="item.icon" alt="park" class="breakdown-icon2" />
+            <div
+              :class="[item.type === 'sensors' ? 'breakdown-item-content' : '']"
+            >
+              <p class="breakdown-label">{{ item.label }}</p>
+              <p class="breakdown-value2">{{ item.value }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时监控画面 -->
+      <div class="stat-card chart-card">
+        <div class="title-wrapper">
+          <div class="section-header">
+            <div class="title-content">
+              <img :src="xingzhuang" alt="" />
+
+              <div class="section-title first-title">实时进出车辆统计</div>
+            </div>
+            <div class="chart-info">
+              <div class="chart-legend">
+                <div class="legend-item">
+                  <span class="legend-dot entering"></span>
+                  <span class="legend-label">进场车辆</span>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-dot exiting"></span>
+                  <span class="legend-label">出场车辆</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <img
+            src="../assets/images/line.png"
+            alt="title-left"
+            class="title-left"
+          />
+        </div>
+
+        <div class="chart-container">
+          <div ref="chartRef" class="chart-area"></div>
+        </div>
+      </div>
+    </template>
+
   </div>
 </template>
 
 <script>
-import { ref, onMounted, onUnmounted, nextTick, watch } from "vue";
+import { ref, onMounted, onUnmounted, nextTick, watch, computed } from "vue";
 import * as echarts from "echarts";
 import park2 from "../assets/images/park2.png";
 import park3 from "../assets/images/park3.png";
@@ -155,7 +223,6 @@ import ganzhi from "../assets/images/2k/ganzhi2.png";
 import xingzhuang from "../assets/images/2k/xingzhuang2.png";
 import {
   getDashboardData,
-  getSpaceSummary,
   getDeviceSummary,
   getRealtime,
 } from "../api/bigscreen";
@@ -166,37 +233,152 @@ export default {
       type: [Number, String],
       default: null,
     },
+    residentialSpaceCount: {
+      type: Number,
+      default: 0,
+    },
+    parkingDetail: {
+      type: Object,
+      default: null,
+    },
   },
-  setup(props) {
-    const parkingLots = ref({
-      total: 0,
-      breakdown: [
-        { type: "residential", icon: park2, label: "小区停车场", value: 0 },
-        { type: "commercial", icon: park3, label: "商业停车场", value: 0 },
-        { type: "roadside", icon: park4, label: "道路停车场", value: 0 },
-        { type: "unit", icon: park5, label: "单位停车场", value: 0 },
-      ],
+  setup(props, { emit }) {
+    // 泊车位详情相关
+    const exitParkingDetail = () => {
+      emit("exit-parking-detail");
+      console.log("[LeftPanel] 用户返回，清除泊车位详情");
+    };
+
+    const detail = computed(() => props.parkingDetail || {});
+    const totalSpaces = computed(() => Number(detail.value.totalSpaces) || 0);
+    const usedSpaces = computed(() => Number(detail.value.usedSpaces) || 0);
+    const freeSpaces = computed(() => {
+      // 优先使用 payload 中的 freeSpaces 字段
+      if (detail.value.freeSpaces !== undefined && detail.value.freeSpaces !== null) {
+        return Number(detail.value.freeSpaces) || 0;
+      }
+      // 否则通过计算得出
+      return Math.max(totalSpaces.value - usedSpaces.value, 0);
     });
-    const parkingLotsRedius = ref([
-      { type: "residential", icon: redius1, value: 0 },
-      { type: "commercial", icon: redius2, value: 0 },
-      { type: "roadside", icon: redius3, value: 0 },
-      { type: "unit", icon: redius4, value: 0 },
+    const usagePercent = computed(() => {
+      const val = Number(detail.value.usageRate);
+      if (!Number.isFinite(val)) return 0;
+      return Math.min(100, Math.max(0, Math.round(val)));
+    });
+
+    const buildGaugeStyle = (percent, color, trail) => ({
+      background: `conic-gradient(${color} ${percent}%, ${trail} 0)`,
+    });
+
+    const usageGaugeStyle = computed(() =>
+      buildGaugeStyle(usagePercent.value, "#3cdace", "rgba(60, 218, 206, 0.2)"),
+    );
+    const congestionGaugeStyle = computed(() =>
+      buildGaugeStyle(usagePercent.value, "#f6a04d", "rgba(246, 160, 77, 0.2)"),
+    );
+
+    // 固定数据：停车场数量
+    const FIXED_COMMERCIAL_LOTS = 10;
+    const FIXED_ROADSIDE_LOTS = 5;
+    const FIXED_UNIT_LOTS = 4;
+
+    // 小区停车场数量（动态获取）
+    const residentialLotsCount = ref(0);
+
+    // 使用 computed 计算停车场数据
+    const parkingLots = computed(() => {
+      const residential = residentialLotsCount.value;
+      const commercial = FIXED_COMMERCIAL_LOTS;
+      const roadside = FIXED_ROADSIDE_LOTS;
+      const unit = FIXED_UNIT_LOTS;
+      const total = residential + commercial + roadside + unit;
+
+      return {
+        total,
+        breakdown: [
+          {
+            type: "residential",
+            icon: park2,
+            label: "小区停车场",
+            value: residential,
+          },
+          {
+            type: "commercial",
+            icon: park3,
+            label: "商业停车场",
+            value: commercial,
+          },
+          {
+            type: "roadside",
+            icon: park4,
+            label: "道路停车场",
+            value: roadside,
+          },
+          { type: "unit", icon: park5, label: "单位停车场", value: unit },
+        ],
+      };
+    });
+
+    const parkingLotsRedius = computed(() => [
+      {
+        type: "residential",
+        icon: redius1,
+        value: parkingLots.value.breakdown[0].value,
+      },
+      {
+        type: "commercial",
+        icon: redius2,
+        value: parkingLots.value.breakdown[1].value,
+      },
+      {
+        type: "roadside",
+        icon: redius3,
+        value: parkingLots.value.breakdown[2].value,
+      },
+      {
+        type: "unit",
+        icon: redius4,
+        value: parkingLots.value.breakdown[3].value,
+      },
     ]);
-    const parkingSpacesRedius = ref([
-      { type: "residential", icon: redius1, value: 0 },
-      { type: "commercial", icon: redius2, value: 0 },
-      { type: "roadside", icon: redius3, value: 0 },
-      { type: "unit", icon: redius4, value: 0 },
-    ]);
-    const parkingSpaces = ref({
-      total: 0,
-      breakdown: [
-        { type: "residential", icon: park1, label: "小区泊车位", value: 0 },
-        { type: "commercial", icon: park6, label: "商业泊车位", value: 0 },
-        { type: "roadside", icon: park7, label: "道路泊车位", value: 0 },
-        { type: "unit", icon: park8, label: "单位泊车位", value: 0 },
-      ],
+
+    // 固定数据：商业、道路、单位泊车位
+    const FIXED_COMMERCIAL_SPACES = 1929;
+    const FIXED_ROADSIDE_SPACES = 558;
+    const FIXED_UNIT_SPACES = 450;
+
+    // 使用 computed 计算泊车位数据
+    const parkingSpaces = computed(() => {
+      const residential = props.residentialSpaceCount || 0;
+      const commercial = FIXED_COMMERCIAL_SPACES;
+      const roadside = FIXED_ROADSIDE_SPACES;
+      const unit = FIXED_UNIT_SPACES;
+      const total = residential + commercial + roadside + unit;
+
+      return {
+        total,
+        breakdown: [
+          {
+            type: "residential",
+            icon: park1,
+            label: "小区泊车位",
+            value: residential,
+          },
+          {
+            type: "commercial",
+            icon: park6,
+            label: "商业泊车位",
+            value: commercial,
+          },
+          {
+            type: "roadside",
+            icon: park7,
+            label: "道路泊车位",
+            value: roadside,
+          },
+          { type: "unit", icon: park8, label: "单位泊车位", value: unit },
+        ],
+      };
     });
 
     const devices = ref({
@@ -242,7 +424,7 @@ export default {
       list,
       breakdownMap,
       radiusList,
-      aliasMap
+      aliasMap,
     ) => {
       if (!Array.isArray(list)) return;
       const normalizedMap = {};
@@ -337,7 +519,7 @@ export default {
       if (!total) {
         total = Object.values(breakdown).reduce(
           (sum, val) => sum + (Number(val) || 0),
-          0
+          0,
         );
       }
 
@@ -349,24 +531,26 @@ export default {
       const source = data.overview
         ? { total: data.overview.lotTotal, breakdown: data.overview.lotByType }
         : data;
-      const { total, breakdown } = extractSummary(source);
-      parkingLots.value.total = total;
-      updateBreakdownValues(
-        parkingLots.value.breakdown,
-        breakdown,
-        parkingLotsRedius.value
-      );
-    };
+      const { breakdown } = extractSummary(source);
 
-    const applyParkingSpacesSummary = (data) => {
-      if (!data) return;
-      const { total, breakdown } = extractSummary(data);
-      parkingSpaces.value.total = total;
-      updateBreakdownValues(
-        parkingSpaces.value.breakdown,
-        breakdown,
-        parkingSpacesRedius.value
-      );
+      // 只提取小区停车场的数量
+      const normalizedBreakdown = {};
+      Object.entries(breakdown || {}).forEach(([key, value]) => {
+        const normalized = normalizeKey(key);
+        normalizedBreakdown[normalized] = Number(value) || 0;
+      });
+
+      // 查找小区停车场的值
+      const residentialKeys = ["residential", "xiaoqu", "小区"];
+      for (const key of residentialKeys) {
+        const normalized = normalizeKey(key);
+        if (
+          Object.prototype.hasOwnProperty.call(normalizedBreakdown, normalized)
+        ) {
+          residentialLotsCount.value = normalizedBreakdown[normalized];
+          break;
+        }
+      }
     };
 
     const applyDeviceSummary = (data) => {
@@ -502,30 +686,30 @@ export default {
         const enteringArray = Array.isArray(source.entering)
           ? source.entering
           : Array.isArray(source.enter)
-          ? source.enter
-          : Array.isArray(source.inCount)
-          ? source.inCount
-          : null;
+            ? source.enter
+            : Array.isArray(source.inCount)
+              ? source.inCount
+              : null;
         const exitingArray = Array.isArray(source.exiting)
           ? source.exiting
           : Array.isArray(source.exit)
-          ? source.exit
-          : Array.isArray(source.outCount)
-          ? source.outCount
-          : null;
+            ? source.exit
+            : Array.isArray(source.outCount)
+              ? source.outCount
+              : null;
         const timeArray = Array.isArray(source.times)
           ? source.times
           : Array.isArray(source.hours)
-          ? source.hours
-          : Array.isArray(source.time)
-          ? source.time
-          : null;
+            ? source.hours
+            : Array.isArray(source.time)
+              ? source.time
+              : null;
 
         if (enteringArray && exitingArray) {
           const length = Math.min(
             enteringArray.length,
             exitingArray.length,
-            timeArray ? timeArray.length : Infinity
+            timeArray ? timeArray.length : Infinity,
           );
           for (let i = 0; i < length; i++) {
             result.push({
@@ -561,12 +745,12 @@ export default {
         const entering = clamp(
           Math.round(enteringBase + Math.random() * 12 - 6),
           0,
-          99
+          99,
         );
         const exiting = clamp(
           Math.round(exitingBase + Math.random() * 12 - 6),
           0,
-          99
+          99,
         );
 
         result.push({
@@ -785,9 +969,8 @@ export default {
     const fetchAll = async () => {
       try {
         const params = buildParams();
-        const [dashboardRaw, spaceRaw, deviceRaw] = await Promise.all([
+        const [dashboardRaw, deviceRaw] = await Promise.all([
           getDashboardData(params),
-          getSpaceSummary(params),
           getDeviceSummary(params),
         ]);
 
@@ -796,13 +979,6 @@ export default {
           applyParkingLotsSummary(dashboardRes.data);
         } else if (dashboardRes) {
           console.warn("街道停车数据格式异常:", dashboardRes);
-        }
-
-        const spaceRes = parseApiResponse(spaceRaw);
-        if (spaceRes && spaceRes.code === 200 && spaceRes.data) {
-          applyParkingSpacesSummary(spaceRes.data);
-        } else if (spaceRes) {
-          console.warn("公共泊车位数据格式异常:", spaceRes);
         }
 
         const deviceRes = parseApiResponse(deviceRaw);
@@ -838,7 +1014,7 @@ export default {
       () => {
         updateChart();
       },
-      { deep: true }
+      { deep: true },
     );
 
     watch(
@@ -846,14 +1022,13 @@ export default {
       () => {
         fetchAll();
         fetchRealtimeData();
-      }
+      },
     );
 
     return {
       parkingLots,
       parkingLotsRedius,
       parkingSpaces,
-      parkingSpacesRedius,
       devices,
       videos,
       chartRef,
@@ -861,8 +1036,16 @@ export default {
       jiedao,
       erji,
       ganzhi,
-
       xingzhuang,
+      exitParkingDetail,
+      // 泊车位详情相关
+      detail,
+      totalSpaces,
+      usedSpaces,
+      freeSpaces,
+      usagePercent,
+      usageGaugeStyle,
+      congestionGaugeStyle,
     };
   },
 };
@@ -977,7 +1160,6 @@ export default {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  text-fill-color: transparent;
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
   font-family: "PangMenZhengDao1", system-ui;
   font-size: 22px;
@@ -1142,11 +1324,274 @@ export default {
 
 .breakdown-value {
   font-size: 22px;
-font-family: "PangMenZhengDao1", system-ui;
+  font-family: "PangMenZhengDao1", system-ui;
   color: #ffffff;
 }
 
 .legend-label {
   font-size: 14px;
+}
+
+/* 泊车位详情视图样式 */
+.parking-detail-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  background: transparent;
+}
+
+.detail-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail-top {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.circle-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.circle-outer {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: url('../assets/images/9fa5b43993062f86ee152efbac1e14c7.png') no-repeat center center;
+  background-size: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+
+.circle-inner {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  box-shadow: none;
+  margin-left: 15px;
+}
+
+.circle-number {
+  font-size: 38px;
+  font-weight: 800;
+  color: #3cdace;
+}
+
+.circle-label {
+  margin-top: 6px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.free-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: none;
+}
+
+.free-label {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 6px;
+}
+
+.free-value {
+  font-size: 32px;
+  font-weight: 800;
+  color: #3cdace;
+}
+
+.gauge-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.gauge-card {
+  background: transparent;
+  border: 2px solid transparent;
+  border-right: none;
+  border-radius: 9999px 0 0 9999px;
+  padding: 25px 20px 25px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  box-shadow: none;
+  width: 100%;
+  position: relative;
+  min-height: 100px;
+}
+
+.gauge-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px 0 0 9999px;
+  padding: 2px;
+  background: linear-gradient(to right,
+    rgba(135, 198, 244, 0.6) 0%,
+    rgba(135, 198, 244, 0.6) 60%,
+    rgba(135, 198, 244, 0) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.gauge-circle-wrapper {
+  flex-shrink: 0;
+}
+
+.gauge-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: none;
+  background: conic-gradient(
+    #3cdace 0deg,
+    #3cdace calc(var(--progress) * 3.6deg),
+    rgba(60, 218, 206, 0.2) calc(var(--progress) * 3.6deg),
+    rgba(60, 218, 206, 0.2) 360deg
+  );
+}
+
+.gauge-circle.warning {
+  background: conic-gradient(
+    #f6a04d 0deg,
+    #f6a04d calc(var(--progress) * 3.6deg),
+    rgba(246, 160, 77, 0.2) calc(var(--progress) * 3.6deg),
+    rgba(246, 160, 77, 0.2) 360deg
+  );
+}
+
+.gauge-circle-inner {
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  border-radius: 50%;
+  background: #0f2337;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+.gauge-percent {
+  font-size: 20px;
+  font-weight: 800;
+  color: #3cdace;
+  text-shadow: 0 0 10px rgba(60, 218, 206, 0.5);
+}
+
+.gauge-circle.warning .gauge-percent {
+  color: #f6a04d;
+  text-shadow: 0 0 10px rgba(246, 160, 77, 0.5);
+}
+
+.gauge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.gauge-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: left;
+}
+
+.gauge-number {
+  font-size: 24px;
+  font-weight: 700;
+  color: #3cdace;
+}
+
+.gauge-number.warning {
+  color: #f6a04d;
+}
+
+.stat-list {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px;
+  border-radius: 0;
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stat-row-label {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.stat-row-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #3cdace;
+}
+
+.detail-back {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.back-button {
+  padding: 10px 30px;
+  background: linear-gradient(90deg, #2d8cff, #3cdace);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.back-button:hover {
+  opacity: 0.8;
 }
 </style>

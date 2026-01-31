@@ -66,34 +66,6 @@
         <span class="legend-label">车位空闲</span>
       </div>
     </div>
-
-    <!-- goToPoint 测试工具 -->
-    <div class="goto-test-panel">
-      <div class="test-title">goToPoint 测试</div>
-      <div class="test-inputs">
-        <input
-          v-model="testLng"
-          type="text"
-          placeholder="经度 (lng)"
-          class="test-input"
-        />
-        <input
-          v-model="testLat"
-          type="text"
-          placeholder="纬度 (lat)"
-          class="test-input"
-        />
-        <input
-          v-model="testZoom"
-          type="text"
-          placeholder="缩放级别 (可选)"
-          class="test-input"
-        />
-      </div>
-      <button @click="testGoToPoint" class="test-button">
-        测试 goToPoint
-      </button>
-    </div>
   </div>
 </template>
 
@@ -140,11 +112,6 @@ export default {
     const selectedScatterData = ref(null);
     const scatterCameraPopupPosition = ref({ x: 200, y: 100 });
     const scatterCameraPopupAnchorCoord = ref(null); // 记录摄像头弹窗锚点经纬度
-
-    // goToPoint 测试变量
-    const testLng = ref('116.404');
-    const testLat = ref('39.915');
-    const testZoom = ref('15');
 
     const popupStyle = computed(() => ({
       left: `${popupPosition.value.x}px`,
@@ -3193,64 +3160,6 @@ export default {
       window.parkingEnterClick = null;
     });
 
-    // goToPoint 测试方法
-    const testGoToPoint = () => {
-      console.log('='.repeat(60));
-      console.log('[MapPanel] 测试 goToPoint 方法');
-      console.log('='.repeat(60));
-
-      const WAYZMap = window.WAYZMapInstance;
-
-      if (!WAYZMap) {
-        console.error('[MapPanel] WAYZMapInstance 未初始化');
-        alert('地图实例未初始化，请等待地图加载完成');
-        return;
-      }
-
-      if (typeof WAYZMap.goToPoint !== "function") {
-        console.error('[MapPanel] goToPoint 方法不存在');
-        alert('goToPoint 方法不存在');
-        return;
-      }
-
-      const lng = parseFloat(testLng.value);
-      const lat = parseFloat(testLat.value);
-      const zoom = testZoom.value ? parseFloat(testZoom.value) : undefined;
-
-      if (isNaN(lng) || isNaN(lat)) {
-        console.error('[MapPanel] 坐标格式错误');
-        alert('请输入有效的经纬度坐标');
-        return;
-      }
-
-      console.log('[MapPanel] 输入参数:');
-      console.log('  - 经度 (lng):', lng);
-      console.log('  - 纬度 (lat):', lat);
-      console.log('  - 缩放级别 (zoom):', zoom);
-
-      const params = {
-        lng: lng,
-        lat: lat,
-        duration: 1000
-      };
-
-      if (zoom !== undefined && !isNaN(zoom)) {
-        params.zoom = zoom;
-      }
-
-      console.log('[MapPanel] 调用 goToPoint，参数:', params);
-
-      try {
-        WAYZMap.goToPoint(params);
-        console.log('[MapPanel] goToPoint 调用成功');
-        console.log('='.repeat(60));
-      } catch (error) {
-        console.error('[MapPanel] goToPoint 调用失败:', error);
-        console.log('='.repeat(60));
-        alert('goToPoint 调用失败: ' + error.message);
-      }
-    };
-
     return {
       calculateUsageRate,
       enterCommunity,
@@ -3260,11 +3169,6 @@ export default {
       scatterCameraPopupStyle,
       closeScatterCameraPopup,
       isInParkingLot,
-      // goToPoint 测试
-      testLng,
-      testLat,
-      testZoom,
-      testGoToPoint,
     };
   },
 };
@@ -3442,83 +3346,5 @@ iframe {
   font-size: 14px;
   white-space: nowrap;
   font-weight: 400;
-}
-
-/* goToPoint 测试面板 */
-.goto-test-panel {
-  position: absolute;
-  left: 20px;
-  top: 20px;
-  background: rgba(0, 20, 40, 0.9);
-  border: 2px solid rgba(60, 218, 206, 0.5);
-  border-radius: 8px;
-  padding: 16px;
-  z-index: 100;
-  backdrop-filter: blur(10px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  pointer-events: auto;
-  min-width: 280px;
-}
-
-.test-title {
-  color: #3cdace;
-  font-size: 16px;
-  font-weight: bold;
-  margin-bottom: 12px;
-  text-align: center;
-  border-bottom: 1px solid rgba(60, 218, 206, 0.3);
-  padding-bottom: 8px;
-}
-
-.test-inputs {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.test-input {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(60, 218, 206, 0.3);
-  border-radius: 4px;
-  padding: 8px 12px;
-  color: #ffffff;
-  font-size: 14px;
-  outline: none;
-  transition: all 0.3s ease;
-}
-
-.test-input:focus {
-  border-color: #3cdace;
-  background: rgba(255, 255, 255, 0.15);
-}
-
-.test-input::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.test-button {
-  width: 100%;
-  background: linear-gradient(135deg, #3cdace 0%, #2a9d8f 100%);
-  border: none;
-  border-radius: 4px;
-  padding: 10px 16px;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(60, 218, 206, 0.3);
-}
-
-.test-button:hover {
-  background: linear-gradient(135deg, #4ee4d4 0%, #35b5a5 100%);
-  box-shadow: 0 4px 12px rgba(60, 218, 206, 0.5);
-  transform: translateY(-1px);
-}
-
-.test-button:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 6px rgba(60, 218, 206, 0.4);
 }
 </style>

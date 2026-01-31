@@ -501,8 +501,61 @@ export default {
       selectedParking.value = parking.value;
       activeDropdown.value = null;
 
-      // 不在这里定位，交给 MapPanel 处理
-      // MapPanel 会在绘制完停车场撒点后，根据 pId 自动定位到对应的停车场图标
+      // 调用 MapPanel 的 goToPoint 方法进行定位
+      console.log('[Filter] 准备调用 goToPoint 定位到停车场');
+
+      // 获取停车场坐标
+      const rawData = parking.raw;
+      const lng = rawData.pLongitude || rawData.longitude || rawData.pLng || rawData.lng;
+      const lat = rawData.pLatitude || rawData.latitude || rawData.pLat || rawData.lat;
+
+      console.log('[Filter] 停车场坐标信息:');
+      console.log('  - 经度 (lng):', lng);
+      console.log('  - 纬度 (lat):', lat);
+      console.log('  - 原始数据字段:', Object.keys(rawData));
+
+      if (lng && lat) {
+        console.log('[Filter] 坐标有效，准备调用 goToPoint');
+
+        // 获取地图实例
+        const WAYZMap = window.WAYZMapInstance;
+
+        if (!WAYZMap) {
+          console.error('[Filter] WAYZMapInstance 未初始化');
+          console.log('='.repeat(60));
+        } else if (typeof WAYZMap.goToPoint !== "function") {
+          console.error('[Filter] goToPoint 方法不存在');
+          console.log('='.repeat(60));
+        } else {
+          console.log('[Filter] 地图实例已就绪，开始调用 goToPoint');
+
+          const goToPointParams = {
+            x: String(lng),
+            y: String(lat),
+            zoom: 16,
+            hasimg: true,
+            symbolStyle: {
+              symbolType: "simple",
+              color: "rgba(255,255,0,1)",
+              size: 5,
+            },
+          };
+
+          console.log('[Filter] goToPoint 调用参数:', goToPointParams);
+
+          try {
+            WAYZMap.goToPoint(goToPointParams);
+            console.log('[Filter] goToPoint 调用成功');
+          } catch (error) {
+            console.error('[Filter] goToPoint 调用失败:', error);
+          }
+
+          console.log('='.repeat(60));
+        }
+      } else {
+        console.warn('[Filter] 停车场坐标缺失，无法定位');
+        console.log('='.repeat(60));
+      }
 
       handleSearch();
     };

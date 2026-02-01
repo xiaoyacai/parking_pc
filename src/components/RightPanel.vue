@@ -1,20 +1,52 @@
 <template>
   <div class="right-panel">
-    <!-- 车位热力图 -->
-
-    <div class="stat-card">
-      <div class="title-wrapper">
-        <div class="title-content">
-          <img :src="reli" alt="" />
-          <div class="section-title first-title">车位热力图</div>
+    <!-- 停车场详情模式：显示车位热力图和车流情况 -->
+    <template v-if="parkingDetail">
+      <!-- 车位热力图 -->
+      <div class="stat-card">
+        <div class="title-wrapper">
+          <div class="title-content">
+            <img :src="reli" alt="" />
+            <div class="section-title first-title">车位热力图</div>
+          </div>
+          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
         </div>
-        <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+        <div class="stat-breakdown">
+          <ParkingHeatmap :parkingDetail="parkingDetail" />
+        </div>
       </div>
-      <div class="stat-breakdown">
-      </div>
-    </div>
 
-    <div class="stat-card">
+      <!-- 车流情况 -->
+      <div class="stat-card stat-card-large">
+        <div class="title-wrapper">
+          <div class="title-content">
+            <img :src="shichang" alt="" />
+            <div class="section-title first-title">车流情况</div>
+          </div>
+          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+        </div>
+        <div class="chart-wrapper">
+          <TrafficFlowChart :parkingDetail="parkingDetail" />
+        </div>
+      </div>
+    </template>
+
+    <!-- 默认模式：显示原有的车位使用情况等 -->
+    <template v-else>
+      <!-- 车位热力图（默认模式不显示内容） -->
+      <div class="stat-card">
+        <div class="title-wrapper">
+          <div class="title-content">
+            <img :src="reli" alt="" />
+            <div class="section-title first-title">车位热力图</div>
+          </div>
+          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
+        </div>
+        <div class="stat-breakdown">
+        </div>
+      </div>
+
+      <div class="stat-card">
       <div class="title-wrapper">
         <div class="title-content">
           <img :src="shiyon" alt="" />
@@ -62,27 +94,30 @@
       </div>
     </div>
 
-    <!-- 泊车位平均时长 -->
-    <div class="stat-card stat-card-large">
-      <div class="title-wrapper">
-        <div class="title-content">
-          <img :src="shichang" alt="" />
+      <!-- 泊车位平均时长 -->
+      <div class="stat-card stat-card-large">
+        <div class="title-wrapper">
+          <div class="title-content">
+            <img :src="shichang" alt="" />
 
-          <div class="section-title first-title">泊车位平均时长</div>
+            <div class="section-title first-title">泊车位平均时长</div>
+          </div>
+          <img src="../assets/images/line.png" alt="title-left" class="title-left" />
         </div>
-        <img src="../assets/images/line.png" alt="title-left" class="title-left" />
-      </div>
-      <div class="chart-wrapper">
+        <div class="chart-wrapper">
 
-        <ParkingBehaviorChart :segments="durationSegments" />
+          <ParkingBehaviorChart :segments="durationSegments" />
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 </template>
 
 <script>
 import { ref, onMounted, watch } from 'vue';
 import ParkingBehaviorChart from './ParkingBehaviorChart.vue';
+import ParkingHeatmap from './ParkingHeatmap.vue';
+import TrafficFlowChart from './TrafficFlowChart.vue';
 import redius1 from '../assets/images/1.png';
 import redius2 from '../assets/images/2.png';
 import redius3 from '../assets/images/3.png';
@@ -103,6 +138,8 @@ export default {
   name: 'RightPanel',
   components: {
     ParkingBehaviorChart,
+    ParkingHeatmap,
+    TrafficFlowChart,
   },
   props: {
     selectedDeptId: {

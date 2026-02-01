@@ -1,13 +1,17 @@
 <template>
-  <!-- 进入停车场后只显示车位状态图例 -->
+  <!-- 进入停车场后显示车位状态图例 -->
   <div v-if="parkingDetail" class="parking-legend-container">
     <div class="right-box">
       <div class="right-box-item" v-for="item in rightBoxData" :key="item.id">
         <div
           class="color-box"
           :style="{
-            backgroundColor: item.filled !== false ? item.colorCode : 'transparent',
-            border: item.filled === false ? `2px solid ${item.colorCode}` : `2px solid ${item.colorCode}`
+            backgroundColor:
+              item.filled !== false ? item.colorCode : 'transparent',
+            border:
+              item.filled === false
+                ? `2px solid ${item.colorCode}`
+                : `2px solid ${item.colorCode}`,
           }"
         ></div>
         <span class="legend-label">{{ item.label }}</span>
@@ -41,16 +45,39 @@
         </div>
       </div>
 
-      <!-- 2. 行政区下钻 - 级联选择器 -->
+      <!-- 2. 行政区下钻 - 级联选择器（commonTool 试用版） -->
       <div class="dropdown-item cascader-wrapper">
-        <el-cascader
-          v-model="selectedAreaPath"
-          :options="areaOptions"
-          :props="cascaderProps"
-          placeholder="行政区下钻"
-          @change="handleAreaChange"
-          clearable
-        />
+        <CommonTool
+          ref="commonToolRef"
+          class="cascader-common-tool"
+          title="行政区下钻"
+          :icon="drillIcon"
+        >
+          <template #title>
+            <span>行政区下钻</span>
+          </template>
+          <template #customToolsPanel>
+            <div class="cascader-common-panel">
+              <el-cascader
+                ref="areaCascaderRef"
+                v-model="selectedAreaPath"
+                :options="areaOptions"
+                :props="cascaderProps"
+                placeholder="行政区下钻"
+                @change="handleAreaChange"
+                clearable
+                :popper-class="'custom-cascader-dropdown'"
+              />
+            </div>
+          </template>
+        </CommonTool>
+        <div
+          v-if="isAreaCollapsed"
+          class="cascader-selected-display"
+          @click="openAreaCascader"
+        >
+          <span>{{ areaDisplayText || "行政区下钻" }}</span>
+        </div>
       </div>
 
       <!-- 3. 停车场选择 -->
@@ -78,8 +105,12 @@
 
     <!-- 右侧内容区域：霸占车位警告 + 停车场类型图例 -->
     <div class="filter-content">
-      <!-- 霸占车位警告框 -->
-      <div class="display-boxes">
+      <!-- 霸占车位警告框 - 点击打开告警工单 -->
+      <div
+        class="display-boxes"
+        @click="handleAlertOrder"
+        style="cursor: pointer"
+      >
         <img
           src="../assets/images/warning.png"
           alt="warning"
@@ -97,16 +128,13 @@
         </div>
       </div>
 
-      <!-- 告警工单按钮框 -->
-      <div class="alert-order-box">
-        <button class="alert-order-btn" @click="handleAlertOrder">
-          <span class="btn-text">告警工单</span>
-        </button>
-      </div>
-
       <!-- 停车场类型图例 -->
       <div class="right-box">
-        <div class="right-box-item" v-for="item in parkingTypeData" :key="item.id">
+        <div
+          class="right-box-item"
+          v-for="item in parkingTypeData"
+          :key="item.id"
+        >
           <img :src="item.icon" alt="icon" class="right-box-icon" />
           <span class="right-box-label">{{ item.label }}</span>
         </div>
@@ -116,8 +144,8 @@
 
   <!-- 原来的筛选器代码已注释 -->
   <!-- <div v-else class="filter-container"> -->
-    <!-- 五个下拉框，选择即筛选 -->
-    <!-- <div class="dropdown-wrapper">
+  <!-- 五个下拉框，选择即筛选 -->
+  <!-- <div class="dropdown-wrapper">
       <div
         v-for="(level, index) in levelConfigs"
         :key="level.key"
@@ -144,7 +172,7 @@
 
     <!-- <div class="filter-content">
       <!-- 两个显示框 -->
-      <!-- <div class="display-boxes">
+  <!-- <div class="display-boxes">
         <img
           src="../assets/images/warning.png"
           alt="warning"
@@ -161,14 +189,14 @@
           </div>
         </div>
       </div> -->
-      <!-- <div class="right-box">
+  <!-- <div class="right-box">
         <p>图例</p>
         <div class="right-box-item" v-for="item in rightBoxData" :key="item.id">
           <img :src="item.icon" alt="icon" class="right-box-icon" />
           <span class="right-box-label">{{ item.label }}</span>
         </div>
       </div> -->
-    <!-- </div> -->
+  <!-- </div> -->
   <!-- </div> -->
 
   <!-- 告警工单弹窗 -->
@@ -176,18 +204,22 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from "vue";
-import shopping from "../assets/images/2k/shangye.png";
-import round from "../assets/images/2k/daolu.png";
-import house from "../assets/images/2k/xiaoqu.png";
-import company from "../assets/images/2k/danwei.png";
+import { ref, computed, onMounted, nextTick } from "vue";
+import shopping from "../assets/images/2k/商业80.png";
+import round from "../assets/images/2k/道路80.png";
+import house from "../assets/images/2k/小区80.png";
+import company from "../assets/images/2k/单位80.png";
 import request from "../utils/request";
 import AlertOrderDialog from "./AlertOrderDialog.vue";
+import CommonTool from "./commonTool.vue";
+import drillIcon from "../assets/images/normal.png";
+import * as WAYZMap from "@/assets/wayzmap.js";
 
 export default {
   name: "Filter",
   components: {
     AlertOrderDialog,
+    CommonTool,
   },
   props: {
     parkingDetail: {
@@ -197,6 +229,15 @@ export default {
   },
   setup(props, { emit }) {
     const activeDropdown = ref(null);
+    const commonToolRef = ref(null);
+    const areaCascaderRef = ref(null);
+    const areaDisplayText = ref("行政区下钻");
+    const isAreaCollapsed = ref(false);
+
+    const openAreaCascader = () => {
+      isAreaCollapsed.value = false;
+      commonToolRef.value?.setStatus?.(true);
+    };
 
     // 告警工单弹窗状态
     const showAlertDialog = ref(false);
@@ -210,7 +251,9 @@ export default {
     ];
     const selectedParkingType = ref(null);
     const parkingTypeSelected = computed(() => {
-      const found = parkingTypes.find(t => t.value === selectedParkingType.value);
+      const found = parkingTypes.find(
+        (t) => t.value === selectedParkingType.value,
+      );
       return found ? found.label : "停车场类型";
     });
 
@@ -220,19 +263,20 @@ export default {
     const selectedAreaPath = ref([]);
     const cascaderProps = {
       expandTrigger: "hover",
+      checkStrictly: true,
       label: "label",
       value: "value",
       children: "children",
       lazy: true,
       lazyLoad: async (node, resolve) => {
         const { level, value } = node;
-        console.log('='.repeat(60));
+        console.log("=".repeat(60));
         console.log(`[Filter] 懒加载 - 级别: ${level}, 值:`, value);
 
         try {
           const params = {
             pageNum: 1,
-            pageSize: 1000
+            pageSize: 1000,
           };
 
           // 添加停车场类型参数
@@ -242,115 +286,148 @@ export default {
 
           if (level === 0) {
             // 加载第一级：片区列表
-            console.log('[Filter] 加载第一级 - 片区列表');
-            console.log('[Filter] 请求参数:', params);
+            console.log("[Filter] 加载第一级 - 片区列表");
+            console.log("[Filter] 请求参数:", params);
 
-            const res = await request.get("/parking/parking_lot/list", { params });
-            const list = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : Array.isArray(res?.data) ? res.data : [];
+            const res = await request.get("/parking/parking_lot/list", {
+              params,
+            });
+            const list = Array.isArray(res)
+              ? res
+              : Array.isArray(res?.rows)
+                ? res.rows
+                : Array.isArray(res?.data)
+                  ? res.data
+                  : [];
 
-            console.log('[Filter] 接口返回数据:', res);
-            console.log('[Filter] 数据数量:', list.length);
+            console.log("[Filter] 接口返回数据:", res);
+            console.log("[Filter] 数据数量:", list.length);
 
             // 提取唯一的片区
             const gridMap = new Map();
-            list.forEach(item => {
+            list.forEach((item) => {
               const pianquId = item.pPianquId || item.PianquId || item.pianquId;
-              const pianquName = item.pPianquName || item.PianquName || item.pianquName;
+              const pianquName =
+                item.pPianquName || item.PianquName || item.pianquName;
               if (pianquId && pianquName && !gridMap.has(pianquId)) {
                 gridMap.set(pianquId, {
                   label: pianquName,
                   value: pianquId,
-                  leaf: false
+                  leaf: false,
                 });
               }
             });
 
             const nodes = Array.from(gridMap.values());
-            console.log('[Filter] 片区列表:', nodes);
-            console.log('='.repeat(60));
+            console.log("[Filter] 片区列表:", nodes);
+            console.log("=".repeat(60));
             resolve(nodes);
-
           } else if (level === 1) {
             // 加载第二级：街区列表
             params.pPianquId = value;
-            console.log('[Filter] 加载第二级 - 街区列表');
-            console.log('[Filter] 片区ID:', value);
-            console.log('[Filter] 请求参数:', params);
+            console.log("[Filter] 加载第二级 - 街区列表");
+            console.log("[Filter] 片区ID:", value);
+            console.log("[Filter] 请求参数:", params);
 
-            const res = await request.get("/parking/parking_lot/list", { params });
-            const list = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : Array.isArray(res?.data) ? res.data : [];
+            const res = await request.get("/parking/parking_lot/list", {
+              params,
+            });
+            const list = Array.isArray(res)
+              ? res
+              : Array.isArray(res?.rows)
+                ? res.rows
+                : Array.isArray(res?.data)
+                  ? res.data
+                  : [];
 
-            console.log('[Filter] 接口返回数据:', res);
-            console.log('[Filter] 数据数量:', list.length);
+            console.log("[Filter] 接口返回数据:", res);
+            console.log("[Filter] 数据数量:", list.length);
 
             // 提取唯一的街区
             const neighborhoodMap = new Map();
-            list.forEach(item => {
+            list.forEach((item) => {
               const jiequId = item.pJiequId || item.JiequId || item.jiequId;
-              const jiequName = item.pJiequName || item.JiequName || item.jiequName;
+              const jiequName =
+                item.pJiequName || item.JiequName || item.jiequName;
               if (jiequId && jiequName && !neighborhoodMap.has(jiequId)) {
                 neighborhoodMap.set(jiequId, {
                   label: jiequName,
                   value: jiequId,
-                  leaf: false
+                  leaf: false,
                 });
               }
             });
 
             const nodes = Array.from(neighborhoodMap.values());
-            console.log('[Filter] 街区列表:', nodes);
-            console.log('='.repeat(60));
+            console.log("[Filter] 街区列表:", nodes);
+            console.log("=".repeat(60));
             resolve(nodes);
-
           } else if (level === 2) {
             // 加载第三级：小区列表
             const parentData = node.parent?.data;
             params.pPianquId = parentData?.value;
             params.pJiequId = value;
-            console.log('[Filter] 加载第三级 - 小区列表');
-            console.log('[Filter] 片区ID:', params.pPianquId);
-            console.log('[Filter] 街区ID:', value);
-            console.log('[Filter] 请求参数:', params);
+            console.log("[Filter] 加载第三级 - 小区列表");
+            console.log("[Filter] 片区ID:", params.pPianquId);
+            console.log("[Filter] 街区ID:", value);
+            console.log("[Filter] 请求参数:", params);
 
-            const res = await request.get("/parking/parking_lot/list", { params });
-            const list = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : Array.isArray(res?.data) ? res.data : [];
+            const res = await request.get("/parking/parking_lot/list", {
+              params,
+            });
+            const list = Array.isArray(res)
+              ? res
+              : Array.isArray(res?.rows)
+                ? res.rows
+                : Array.isArray(res?.data)
+                  ? res.data
+                  : [];
 
-            console.log('[Filter] 接口返回数据:', res);
-            console.log('[Filter] 数据数量:', list.length);
+            console.log("[Filter] 接口返回数据:", res);
+            console.log("[Filter] 数据数量:", list.length);
 
             // 提取唯一的小区
             const communityMap = new Map();
-            list.forEach(item => {
+            list.forEach((item) => {
               const xiaoquId = item.pXiaoquId || item.XiaoquId || item.xiaoquId;
-              const xiaoquName = item.pXiaoquName || item.XiaoquName || item.xiaoquName;
+              const xiaoquName =
+                item.pXiaoquName || item.XiaoquName || item.xiaoquName;
               if (xiaoquId && xiaoquName && !communityMap.has(xiaoquId)) {
                 communityMap.set(xiaoquId, {
                   label: xiaoquName,
                   value: xiaoquId,
-                  leaf: true
+                  leaf: true,
                 });
               }
             });
 
             const nodes = Array.from(communityMap.values());
-            console.log('[Filter] 小区列表:', nodes);
-            console.log('='.repeat(60));
+            console.log("[Filter] 小区列表:", nodes);
+            console.log("=".repeat(60));
             resolve(nodes);
           }
         } catch (error) {
           console.error(`[Filter] 加载第${level + 1}级数据失败:`, error);
-          console.log('='.repeat(60));
+          console.log("=".repeat(60));
           resolve([]);
         }
-      }
+      },
     };
 
-
     // 行政区选择变化处理
-    const handleAreaChange = async (value) => {
-      console.log('='.repeat(60));
-      console.log('[Filter] 行政区选择变化:', value);
+    const handleAreaChange = async (value, selectedData) => {
+      console.log("=".repeat(60));
+      console.log("[Filter] 行政区选择变化:", value);
       selectedAreaPath.value = value || [];
+
+      const checkedNodes =
+        areaCascaderRef.value?.getCheckedNodes?.(false) || [];
+      const currentNode = checkedNodes[0];
+      const pathLabels =
+        currentNode?.pathLabels || currentNode?.path?.map((n) => n.label) || [];
+      areaDisplayText.value = pathLabels.length
+        ? pathLabels.join(" / ")
+        : "行政区下钻";
 
       // 判断当前选择的级别
       const level = value ? value.length : 0;
@@ -362,32 +439,32 @@ export default {
       // 构建请求参数 - 逐层累加
       const params = {
         pageNum: 1,
-        pageSize: 10
+        pageSize: 10,
       };
 
       // 如果选择了停车场类型，添加到参数中
       if (selectedParkingType.value) {
         params.pType = selectedParkingType.value;
-        console.log('[Filter] 停车场类型:', selectedParkingType.value);
+        console.log("[Filter] 停车场类型:", selectedParkingType.value);
       }
 
       // 根据不同级别添加对应的参数
       if (level >= 1) {
         // 第一级：片区（网格）
         params.pPianquId = value[0];
-        console.log('[Filter] 片区ID:', value[0]);
+        console.log("[Filter] 片区ID:", value[0]);
       }
 
       if (level >= 2) {
         // 第二级：街区（居委）
         params.pJiequId = value[1];
-        console.log('[Filter] 街区ID:', value[1]);
+        console.log("[Filter] 街区ID:", value[1]);
       }
 
       if (level >= 3) {
         // 第三级：小区
         params.pXiaoquId = value[2];
-        console.log('[Filter] 小区ID:', value[2]);
+        console.log("[Filter] 小区ID:", value[2]);
       }
 
       // 调用接口获取筛选后的数据
@@ -395,8 +472,16 @@ export default {
         try {
           console.log(`[Filter] 第${level}级筛选 - 接口请求参数:`, params);
 
-          const res = await request.get("/parking/parking_lot/list", { params });
-          const list = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : Array.isArray(res?.data) ? res.data : [];
+          const res = await request.get("/parking/parking_lot/list", {
+            params,
+          });
+          const list = Array.isArray(res)
+            ? res
+            : Array.isArray(res?.rows)
+              ? res.rows
+              : Array.isArray(res?.data)
+                ? res.data
+                : [];
 
           console.log(`[Filter] 第${level}级筛选 - 接口返回数据:`, res);
           console.log(`[Filter] 第${level}级筛选 - 结果数量:`, list.length);
@@ -406,19 +491,37 @@ export default {
         }
       }
 
-      console.log('='.repeat(60));
+      console.log("=".repeat(60));
 
       // 重新加载停车场列表
       fetchParkingOptions();
 
       handleSearch();
+
+      const lastSelected = Array.isArray(selectedData)
+        ? selectedData[selectedData.length - 1]
+        : null;
+      const shouldCollapse =
+        lastSelected?.leaf === true ||
+        currentNode?.isLeaf === true ||
+        level >= 3;
+      if (shouldCollapse) {
+        isAreaCollapsed.value = true;
+        await nextTick();
+        areaCascaderRef.value?.togglePopperVisible?.(false);
+        commonToolRef.value?.setStatus?.(false);
+      } else {
+        isAreaCollapsed.value = false;
+      }
     };
 
     // ========== 3. 停车场选择 ==========
     const parkingOptions = ref([]);
     const selectedParking = ref(null);
     const parkingSelected = computed(() => {
-      const found = parkingOptions.value.find(p => p.value === selectedParking.value);
+      const found = parkingOptions.value.find(
+        (p) => p.value === selectedParking.value,
+      );
       return found ? found.label : "停车场";
     });
 
@@ -433,13 +536,23 @@ export default {
     const parkingSpaceStatusData = [
       { id: 1, colorCode: "#40735d", label: "空闲车位" },
       { id: 2, colorCode: "#95587b", label: "占用车位" },
-      { id: 3, colorCode: "#a33b0d", label: "车位紧张", filled: true },
+      { id: 3, colorCode: "#a33b0d", label: "车位紧张", filled: false },
       { id: 4, colorCode: "#e28140", label: "车位较紧张", filled: false },
       { id: 5, colorCode: "#90d4c0", label: "车位空闲", filled: false },
     ];
 
     const rightBoxData = computed(() => {
-      return props.parkingDetail ? parkingSpaceStatusData : parkingTypeData;
+      const data = props.parkingDetail
+        ? parkingSpaceStatusData
+        : parkingTypeData;
+      console.log("[Filter] rightBoxData 计算属性触发");
+      console.log("[Filter] parkingDetail 是否存在:", !!props.parkingDetail);
+      console.log(
+        "[Filter] 当前使用的数据:",
+        props.parkingDetail ? "车位状态数据" : "停车场类型数据",
+      );
+      console.log("[Filter] 数据内容:", data);
+      return data;
     });
 
     // ========== 交互逻辑 ==========
@@ -451,7 +564,7 @@ export default {
 
       // 停车场下拉框(index=1)需要先选择行政区
       if (index === 1 && selectedAreaPath.value.length === 0) {
-        console.log('[Filter] 请先选择行政区');
+        console.log("[Filter] 请先选择行政区");
         return;
       }
 
@@ -483,51 +596,53 @@ export default {
 
     // 选择停车场
     const selectParking = (parking) => {
-      console.log('='.repeat(60));
-      console.log('[Filter] 停车场下拉框 - 选择数据详情');
-      console.log('='.repeat(60));
-      console.log('[选中的停车场对象]:', parking);
-      console.log('[停车场名称 (label)]:', parking.label);
-      console.log('[停车场ID (value)]:', parking.value);
-      console.log('[停车场原始数据 (raw)]:', parking.raw);
-      console.log('---');
-      console.log('[当前所有停车场选项]:', parkingOptions.value);
-      console.log('[停车场选项数量]:', parkingOptions.value.length);
-      console.log('---');
-      console.log('[当前选择的停车场类型]:', selectedParkingType.value);
-      console.log('[当前选择的行政区路径]:', selectedAreaPath.value);
-      console.log('='.repeat(60));
+      console.log("=".repeat(60));
+      console.log("[Filter] 停车场下拉框 - 选择数据详情");
+      console.log("=".repeat(60));
+      console.log("[选中的停车场对象]:", parking);
+      console.log("[停车场名称 (label)]:", parking.label);
+      console.log("[停车场ID (value)]:", parking.value);
+      console.log("[停车场原始数据 (raw)]:", parking.raw);
+      console.log("---");
+      console.log("[当前所有停车场选项]:", parkingOptions.value);
+      console.log("[停车场选项数量]:", parkingOptions.value.length);
+      console.log("---");
+      console.log("[当前选择的停车场类型]:", selectedParkingType.value);
+      console.log("[当前选择的行政区路径]:", selectedAreaPath.value);
+      console.log("=".repeat(60));
 
       selectedParking.value = parking.value;
       activeDropdown.value = null;
 
       // 调用 MapPanel 的 goToPoint 方法进行定位
-      console.log('[Filter] 准备调用 goToPoint 定位到停车场');
+      console.log("[Filter] 准备调用 goToPoint 定位到停车场");
 
       // 获取停车场坐标
       const rawData = parking.raw;
-      const lng = rawData.pLongitude || rawData.longitude || rawData.pLng || rawData.lng;
-      const lat = rawData.pLatitude || rawData.latitude || rawData.pLat || rawData.lat;
+      const lng =
+        rawData.pLongitude || rawData.longitude || rawData.pLng || rawData.lng;
+      const lat =
+        rawData.pLatitude || rawData.latitude || rawData.pLat || rawData.lat;
 
-      console.log('[Filter] 停车场坐标信息:');
-      console.log('  - 经度 (lng):', lng);
-      console.log('  - 纬度 (lat):', lat);
-      console.log('  - 原始数据字段:', Object.keys(rawData));
+      console.log("[Filter] 停车场坐标信息:");
+      console.log("  - 经度 (lng):", lng);
+      console.log("  - 纬度 (lat):", lat);
+      console.log("  - 原始数据字段:", Object.keys(rawData));
 
       if (lng && lat) {
-        console.log('[Filter] 坐标有效，准备调用 goToPoint');
+        console.log("[Filter] 坐标有效，准备调用 goToPoint");
 
         // 获取地图实例
         const WAYZMap = window.WAYZMapInstance;
 
         if (!WAYZMap) {
-          console.error('[Filter] WAYZMapInstance 未初始化');
-          console.log('='.repeat(60));
+          console.error("[Filter] WAYZMapInstance 未初始化");
+          console.log("=".repeat(60));
         } else if (typeof WAYZMap.goToPoint !== "function") {
-          console.error('[Filter] goToPoint 方法不存在');
-          console.log('='.repeat(60));
+          console.error("[Filter] goToPoint 方法不存在");
+          console.log("=".repeat(60));
         } else {
-          console.log('[Filter] 地图实例已就绪，开始调用 goToPoint');
+          console.log("[Filter] 地图实例已就绪，开始调用 goToPoint");
 
           const goToPointParams = {
             x: String(lng),
@@ -541,20 +656,45 @@ export default {
             },
           };
 
-          console.log('[Filter] goToPoint 调用参数:', goToPointParams);
+          console.log("[Filter] goToPoint 调用参数:", goToPointParams);
 
-          try {
-            WAYZMap.goToPoint(goToPointParams);
-            console.log('[Filter] goToPoint 调用成功');
-          } catch (error) {
-            console.error('[Filter] goToPoint 调用失败:', error);
-          }
+          // try {
+          //   WAYZMap.goToPoint(goToPointParams);
+          //   console.log('[Filter] goToPoint 调用成功');
+          // } catch (error) {
+          //   console.error('[Filter] goToPoint 调用失败:', error);
+          // }
 
-          console.log('='.repeat(60));
+          console.log("=".repeat(60));
         }
       } else {
-        console.warn('[Filter] 停车场坐标缺失，无法定位');
-        console.log('='.repeat(60));
+        console.warn("[Filter] 停车场坐标缺失，无法定位");
+        console.log("=".repeat(60));
+      }
+
+      // 调用小区定位方法
+      const xiaoquName = rawData.pXiaoquName || rawData.xiaoquName;
+      if (xiaoquName) {
+        console.log("[Filter] 准备定位到小区:", xiaoquName);
+
+        // 先清除之前的定位
+        WAYZMap.PudongGrid(false);
+        WAYZMap.PudongNeighborhood(false);
+        WAYZMap.PudongCommunity(false);
+
+        // 定位到小区
+        WAYZMap.PudongCommunity(
+          true,
+          {
+            lineColor: "rgb(100, 30, 245)",
+          },
+          [xiaoquName],
+          true,
+        );
+
+        console.log("[Filter] 小区定位完成:", xiaoquName);
+      } else {
+        console.warn("[Filter] 停车场未关联小区，无法进行小区定位");
       }
 
       handleSearch();
@@ -569,13 +709,22 @@ export default {
         }
         // 根据行政区筛选 - 使用 ID（注意字段名是 pPianquId 等）
         if (selectedAreaPath.value && selectedAreaPath.value.length > 0) {
-          if (selectedAreaPath.value[0]) params.pPianquId = selectedAreaPath.value[0];
-          if (selectedAreaPath.value[1]) params.pJiequId = selectedAreaPath.value[1];
-          if (selectedAreaPath.value[2]) params.pXiaoquId = selectedAreaPath.value[2];
+          if (selectedAreaPath.value[0])
+            params.pPianquId = selectedAreaPath.value[0];
+          if (selectedAreaPath.value[1])
+            params.pJiequId = selectedAreaPath.value[1];
+          if (selectedAreaPath.value[2])
+            params.pXiaoquId = selectedAreaPath.value[2];
         }
 
         const res = await request.get("/parking/parking_lot/list", { params });
-        const list = Array.isArray(res) ? res : Array.isArray(res?.rows) ? res.rows : Array.isArray(res?.data) ? res.data : [];
+        const list = Array.isArray(res)
+          ? res
+          : Array.isArray(res?.rows)
+            ? res.rows
+            : Array.isArray(res?.data)
+              ? res.data
+              : [];
 
         parkingOptions.value = list.map((item, index) => ({
           label: item.pName || item.name || `停车场${index + 1}`,
@@ -595,7 +744,9 @@ export default {
       // 停车场类型
       if (selectedParkingType.value) {
         params.pType = selectedParkingType.value;
-        const typeLabel = parkingTypes.find(t => t.value === selectedParkingType.value)?.label;
+        const typeLabel = parkingTypes.find(
+          (t) => t.value === selectedParkingType.value,
+        )?.label;
         if (typeLabel) params.pTypeName = typeLabel;
       }
 
@@ -613,17 +764,19 @@ export default {
       // 停车场
       if (selectedParking.value) {
         params.pId = selectedParking.value;
-        const parkingLabel = parkingOptions.value.find(p => p.value === selectedParking.value)?.label;
+        const parkingLabel = parkingOptions.value.find(
+          (p) => p.value === selectedParking.value,
+        )?.label;
         if (parkingLabel) params.pName = parkingLabel;
       }
 
-      console.log('[Filter] 触发筛选，参数:', params);
+      console.log("[Filter] 触发筛选，参数:", params);
       emit("search", params);
     };
 
     // 告警工单点击处理
     const handleAlertOrder = () => {
-      console.log('[Filter] 点击告警工单按钮');
+      console.log("[Filter] 点击告警工单按钮");
       showAlertDialog.value = true;
     };
 
@@ -631,6 +784,7 @@ export default {
     onMounted(() => {
       // 懒加载模式不需要在初始化时加载行政区数据
       // 数据会在用户点击级联选择器时动态加载
+      commonToolRef.value?.setStatus?.(true);
     });
 
     return {
@@ -650,6 +804,12 @@ export default {
       selectedAreaPath,
       cascaderProps,
       handleAreaChange,
+      commonToolRef,
+      areaCascaderRef,
+      areaDisplayText,
+      isAreaCollapsed,
+      openAreaCascader,
+      drillIcon,
 
       // 停车场选择
       parkingOptions,
@@ -696,10 +856,12 @@ export default {
   align-items: center;
   margin-top: 10px;
   width: 100%;
+  pointer-events: none;
 }
 
 .parking-legend-container .right-box {
   margin: 0;
+  pointer-events: auto;
 }
 
 .filter-container {
@@ -708,6 +870,23 @@ export default {
   justify-content: space-between;
   gap: 8px;
   margin-top: 10px;
+  pointer-events: none;
+}
+
+.filter-container .dropdown-wrapper,
+.filter-container .dropdown-item,
+.filter-container .dropdown-menu,
+.filter-container .dropdown-option,
+.filter-container .cascader-wrapper {
+  pointer-events: auto;
+}
+
+:deep(.filter-container .el-cascader),
+:deep(.filter-container .el-cascader__input),
+:deep(.filter-container .el-input__inner),
+:deep(.filter-container .el-cascader__dropdown),
+:deep(.filter-container .el-popper) {
+  pointer-events: auto;
 }
 
 /* 下拉框样式 */
@@ -715,11 +894,14 @@ export default {
   display: flex;
   gap: 10px;
   align-items: center;
+  pointer-events: none; /* 容器穿透 */
 }
 
 .filter-content {
   display: flex;
   gap: 8px;
+  align-items: flex-start;
+  pointer-events: none; /* 容器本身穿透 */
 }
 
 .dropdown-item {
@@ -742,6 +924,76 @@ export default {
   transition: all 0.3s ease;
   min-width: 150px;
   user-select: none;
+  height: 42px;
+  pointer-events: auto; /* 筛选框恢复交互 */
+}
+
+/* 级联选择器包装器特殊样式 */
+.dropdown-item.cascader-wrapper {
+  padding: 0;
+  min-width: 180px;
+  position: relative;
+}
+
+.dropdown-item.cascader-wrapper .el-cascader {
+  width: 100%;
+  padding: 0;
+  height: 100%;
+}
+
+.dropdown-item.cascader-wrapper .el-cascader .el-input__wrapper {
+  padding: 8px 12px !important;
+}
+
+:deep(.cascader-common-tool .box) {
+  width: 100%;
+  margin-right: 0;
+}
+
+:deep(.cascader-common-tool .customBtn) {
+  display: none;
+}
+
+:deep(.cascader-common-tool .defaultBtn) {
+  display: none;
+}
+
+:deep(.cascader-common-tool .activeBtn) {
+  display: none;
+}
+
+:deep(.cascader-common-tool .customToolsPanel) {
+  position: static;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  backdrop-filter: none;
+  top: auto;
+}
+
+:deep(.cascader-common-panel) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.cascader-selected-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 18px;
+  color: #fff;
+  cursor: pointer;
+  background: transparent;
+}
+
+.cascader-selected-display span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dropdown-query-button {
@@ -883,6 +1135,13 @@ export default {
   padding: 10px 15px;
   align-items: center;
   height: fit-content;
+  transition: all 0.3s ease;
+  pointer-events: auto; /* 可点击框恢复交互 */
+}
+
+.display-boxes:hover {
+  background: linear-gradient(180deg, #5386ad33, #5386ad88 98.02%);
+  box-shadow: 0 0 10px rgba(135, 198, 244, 0.5);
 }
 
 .right-box {
@@ -939,41 +1198,6 @@ export default {
   position: relative;
   flex-shrink: 0;
   /* animation: pulse 1.5s infinite ease-out; */
-}
-
-/* 告警工单按钮框样式 */
-.alert-order-box {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: 10px;
-}
-
-.alert-order-btn {
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(
-    180deg,
-    rgba(135, 198, 244, 0.2) 0%,
-    rgba(135, 198, 244, 0.7) 100%
-  );
-  border-image-slice: 1;
-  padding: 10px 30px;
-  color: #fff;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  width: 100%;
-}
-
-.alert-order-btn:hover {
-  background: linear-gradient(180deg, #5386ad33, #5386ad99 98.02%);
-  box-shadow: 0 0 10px rgba(135, 198, 244, 0.5);
-}
-
-.btn-text {
-  font-weight: 500;
-  letter-spacing: 1px;
 }
 
 @keyframes pulse {
@@ -1038,55 +1262,81 @@ export default {
 <style lang="less">
 /* 级联选择器输入框样式 - 与其他筛选框保持一致 */
 .el-cascader {
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
-  border: 1px solid;
-  border-image-source: linear-gradient(
-    180deg,
-    rgba(135, 198, 244, 0.2) 0%,
-    rgba(135, 198, 244, 0.7) 100%
-  );
-  border-image-slice: 1;
+  background: transparent !important;
+  border: none !important;
   border-radius: 0;
+  height: 100%;
 
   .el-input__wrapper {
     background: transparent !important;
     box-shadow: none !important;
     border: none !important;
+    padding: 0 !important;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
   }
 
   .el-input__inner {
     color: #fff !important;
     background: transparent !important;
+    height: 100%;
+    line-height: 1;
+    font-size: 18px;
+    text-align: left;
+    margin-left: 12px;
   }
 
   .el-input__inner::placeholder {
-    color: rgba(255, 255, 255, 0.6) !important;
+    color: #fff !important;
   }
 
-  .el-icon {
-    color: #fff !important;
+  .el-input__suffix {
+    display: flex;
+    align-items: center;
+  }
+
+  .el-input__suffix .el-icon {
+    color: transparent !important;
+    width: 0;
+    height: 0;
+    margin-left: 0;
+    position: relative;
+  }
+
+  .el-input__suffix .el-icon::after {
+    content: "";
+    display: inline-block;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #fff;
+    vertical-align: middle;
   }
 }
 
 .el-cascader:hover {
-  background: linear-gradient(180deg, #5386ad33, #5386ad88 98.02%);
+  background: transparent !important;
 }
 
 .el-cascader-panel {
   --el-cascader-menu-border: transparent;
   --el-scrollbar-hover-bg-color: transparent;
   --el-cascader-node-background-hover: transparent;
-  --el-text-color-regular: #d6e8ff;
+  --el-text-color-regular: #fff;
   --el-text-color-secondary: #4892f336;
 
   .el-cascader-node__label {
-    color: #d6e8ff;
+    color: #fff;
   }
 }
 
 /* 级联选择器下拉面板背景样式 */
 .el-cascader__dropdown {
-  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%);
+  background: linear-gradient(180deg, #5386ad1a, #5386ad66 98.02%) !important;
+  backdrop-filter: blur(10px);
   border: 1px solid;
   border-image-source: linear-gradient(
     180deg,
@@ -1094,22 +1344,60 @@ export default {
     rgba(135, 198, 244, 0.7) 100%
   );
   border-image-slice: 1;
+  z-index: 1000;
 }
 
 /* 级联选择器菜单样式 */
 .el-cascader-menu {
-  background: transparent;
+  background: transparent !important;
   border-right: 1px solid rgba(135, 198, 244, 0.3);
+}
+
+/* 级联选择器选项样式对齐下拉框 */
+.el-cascader-node {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #fff;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.el-cascader-node__label {
+  color: #fff;
 }
 
 /* 级联选择器选项悬停样式 */
 .el-cascader-node:hover {
-  background-color: rgba(64, 224, 255, 0.2);
+  background-color: rgba(64, 224, 255, 0.2) !important;
+  color: #fff;
+}
+
+.el-cascader-node:hover .el-cascader-node__label {
+  color: #fff;
 }
 
 /* 级联选择器选中选项样式 */
 .el-cascader-node.is-active {
-  background-color: rgba(64, 224, 255, 0.3);
+  background-color: rgba(64, 224, 255, 0.3) !important;
+  color: #40e0ff;
+}
+
+.el-cascader-node.is-active .el-cascader-node__label {
+  color: #40e0ff;
+}
+
+/* 级联选择器路径/勾选节点也使用相同的选中颜色 */
+.el-cascader-node.in-active-path,
+.el-cascader-node.in-checked-path,
+.el-cascader-node.is-checked {
+  background-color: rgba(64, 224, 255, 0.3) !important;
+  color: #40e0ff;
+}
+
+.el-cascader-node.in-active-path .el-cascader-node__label,
+.el-cascader-node.in-checked-path .el-cascader-node__label,
+.el-cascader-node.is-checked .el-cascader-node__label {
   color: #40e0ff;
 }
 </style>

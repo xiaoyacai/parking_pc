@@ -200,10 +200,11 @@ export default {
   width: 100%;
   height: 10%;
   flex-shrink: 0;
+  position: relative;
 }
 
 .header-title {
-  width: 33%;
+  width: auto;
   display: block;
   background: linear-gradient(180deg, #ffffff 39.07%, #ffffff 82.25%);
   -webkit-background-clip: text;
@@ -212,12 +213,14 @@ export default {
   text-shadow: 0 4px 8px rgba(120, 196, 254, 0.5);
   font-family: "PangMenZhengDao1", system-ui;
   font-size: 44px;
-  transform: scale(1, 0.9);
+  transform: translateX(-50%) scale(1, 0.9);
   transform-origin: center;
   letter-spacing: 8px;
   text-align: center;
   margin: 0;
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 0;
   pointer-events: auto;
   cursor: pointer;
   padding-top: 1%;
@@ -303,40 +306,34 @@ export default {
 .back-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 8px 16px;
-  background: linear-gradient(
-    135deg,
-    rgba(60, 224, 206, 0.2),
-    rgba(60, 224, 206, 0.1)
-  );
-  border: 1px solid rgba(60, 224, 206, 0.4);
-  border-radius: 4px;
+  padding: 0;
+  background: transparent;
+  border: none;
   color: #3cdace;
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   transition: all 0.3s ease;
   outline: none;
+  width: 72px;
+  height: 72px;
 }
 
 .back-icon {
-  width: 20px;
-  height: 20px;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 
 .back-btn:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(60, 224, 206, 0.3),
-    rgba(60, 224, 206, 0.2)
-  );
-  border-color: rgba(60, 224, 206, 0.6);
+  background: transparent;
   transform: translateX(-2px);
 }
 
 .back-btn:active {
+  background: transparent;
   transform: translateX(-1px);
 }
 

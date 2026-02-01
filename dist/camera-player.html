@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摄像头播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        .player-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: #000;
+        }
+        
+        video {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            object-fit: contain;
+        }
+        
+        .status {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+            text-align: center;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div class="player-container">
+        <video id="playerVideo"></video>
+        <div class="status" id="playerStatus">初始化播放器...</div>
+    </div>
+
+    <script src="/map/azplayer/azplayer_v2i_20250725.min.js"></script>
+    <script>
+        (function() {
+            var videoId = 'playerVideo';
+            var statusEl = document.getElementById('playerStatus');
+            var initStartTime = Date.now();
+            
+            function updateStatus(msg) {
+                if (statusEl) statusEl.textContent = msg;
+                console.log('[PlayerPage] ' + msg);
+            }
+            
+            // 从 URL 参数获取摄像头信息
+            var urlParams = new URLSearchParams(window.location.search);
+            var cameraId = urlParams.get('cameraId');
+            
+            if (!cameraId) {
+                updateStatus('❌ 缺少摄像头ID参数');
+                console.error('[PlayerPage] URL 参数缺少 cameraId');
+                // 尝试从 parent 获取（如果是通过 iframe 嵌入）
+                try {
+                    if (window.parent && window.parent.__cameraId) {
+                        cameraId = window.parent.__cameraId;
+                        console.log('[PlayerPage] 从 parent 获取 cameraId:', cameraId);
+                    }
+                } catch(e) {
+                    console.warn('[PlayerPage] 无法访问 parent:', e);
+                }
+            }
+            
+            if (!cameraId) {
+                console.error('[PlayerPage] 无法获取摄像头ID');
+                return;
+            }
+            
+            console.log('[PlayerPage] 开始初始化，cameraId:', cameraId);
+            
+            // 10秒超时
+            var loadTimeout = setTimeout(function() {
+                updateStatus('❌ 加载超时（10秒）');
+                console.error('[PlayerPage] 播放器加载超时');
+            }, 10000);
+            
+            // 等待 AZPlayerV2i 加载
+            var checkCount = 0;
+            var maxChecks = 50;
+            
+            function waitForPlayer() {
+                checkCount++;
+                
+                if (typeof window.AZPlayerV2i !== 'undefined' && window.AZPlayerV2i) {
+                    console.log('[PlayerPage] ✓ AZPlayerV2i 已加载（检查 #' + checkCount + '）');
+                    initializePlayer();
+                } else if (checkCount < maxChecks) {
+                    setTimeout(waitForPlayer, 100);
+                } else {
+                    clearTimeout(loadTimeout);
+                    updateStatus('❌ 播放器库加载失败');
+                    console.error('[PlayerPage] AZPlayerV2i 加载超时');
+                }
+            }
+            
+            function initializePlayer() {
+                clearTimeout(loadTimeout);
+                
+                try {
+                    updateStatus('正在初始化播放器...');
+                    console.log('[PlayerPage] 开始创建播放器实例');
+                    
+                    var player = new window.AZPlayerV2i({
+                        video: videoId,
+                        cameraId: cameraId,
+                        accessKey: '6qbbgt1q',
+                        url: 'http://10.224.15.246:80',
+                        displayInfo: true,
+                        restartOnError: false
+                    });
+                    
+                    console.log('[PlayerPage] 播放器实例创建成功');
+                    
+                    player.play();
+                    player.toggleMuted(true);
+                    
+                    var elapsed = Date.now() - initStartTime;
+                    console.log('[PlayerPage] 播放器已启动，耗时: ' + elapsed + 'ms');
+                    
+                    updateStatus('✓ 播放器已就绪');
+                    
+                    // 2秒后隐藏状态提示
+                    setTimeout(function() {
+                        if (statusEl) statusEl.style.display = 'none';
+                    }, 2000);
+                    
+                } catch(err) {
+                    clearTimeout(loadTimeout);
+                    updateStatus('❌ ' + err.message);
+                    console.error('[PlayerPage] 初始化异常:', err);
+                }
+            }
+            
+            console.log('[PlayerPage] 脚本已加载，开始检查播放器库');
+            waitForPlayer();
+        })();
+    </script>
+</body>
+</html>

@@ -13,7 +13,8 @@
       "Bash(powershell -Command \"Get-ChildItem *.png | Select-Object -First 1 | Rename-Item -NewName ''area-drill.png''\")",
       "Bash(powershell -Command \"Get-ChildItem *.png | Where-Object { $_Name -ne ''area-drill.png'' } | Rename-Item -NewName ''area-drill-active.png''\")",
       "Bash(powershell -Command \"Get-ChildItem | Where-Object Name -ne ''area-drill.png'' | Rename-Item -NewName ''area-drill-active.png''\")",
-      "Bash(git restore:*)"
+      "Bash(git restore:*)",
+      "Bash(npm run dev:*)"
     ]
   }
 }

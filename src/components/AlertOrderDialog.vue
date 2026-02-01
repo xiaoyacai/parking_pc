@@ -58,11 +58,11 @@
             <tr v-for="(item, index) in tableData" :key="item.id || index">
               <td>{{ (currentPage - 1) * pageSize + index + 1 }}</td>
               <td>{{ item.eventType || '-' }}</td>
-              <td>{{ item.content || '-' }}</td>
-              <td>{{ item.eventTime || '-' }}</td>
-              <td>{{ item.communityName || '-' }}</td>
-              <td>{{ item.responsiblePerson || '-' }}</td>
-              <td>{{ item.status || '-' }}</td>
+              <td>{{ item.eventName || '-' }}</td>
+              <td>{{ getDisplayTime(item) }}</td>
+              <td>{{ item.xiaoquName || '-' }}</td>
+              <td>{{ item.fzrName || '-' }}</td>
+              <td>{{ getStatusText(item.eventResults) }}</td>
             </tr>
             <tr v-if="tableData.length === 0">
               <td colspan="7" class="no-data">暂无数据</td>
@@ -225,6 +225,31 @@ export default {
       emit('close');
     };
 
+    // 获取显示时间：优先显示 updateTime，如果没有则显示 createTime
+    const getDisplayTime = (item) => {
+      if (item.updateTime) {
+        return item.updateTime;
+      }
+      if (item.createTime) {
+        return item.createTime;
+      }
+      return '-';
+    };
+
+    // 获取状态文本：根据 eventResults 字段值转换为对应的状态文本
+    const getStatusText = (eventResults) => {
+      if (eventResults === 0 || eventResults === '0') {
+        return '待接单';
+      }
+      if (eventResults === 1 || eventResults === '1') {
+        return '处置中';
+      }
+      if (eventResults === 2 || eventResults === '2') {
+        return '已处置';
+      }
+      return '-';
+    };
+
     // 监听弹窗显示状态
     watch(() => props.visible, (newVal) => {
       if (newVal) {
@@ -252,7 +277,9 @@ export default {
       handleSearch,
       handlePageChange,
       handleJumpPage,
-      handleClose
+      handleClose,
+      getDisplayTime,
+      getStatusText
     };
   }
 };
@@ -271,6 +298,7 @@ export default {
   justify-content: center;
   z-index: 9999;
   backdrop-filter: blur(4px);
+  pointer-events: auto;
 }
 
 .alert-dialog {
@@ -289,10 +317,12 @@ export default {
 .dialog-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   padding: 20px 24px;
-  background: linear-gradient(90deg, #1e83ba 0%, #3cdace 50%, #1e83ba 100%);
+  background: url('../assets/images/header.png') no-repeat center center;
+  background-size: cover;
   border-bottom: 1px solid rgba(60, 218, 206, 0.3);
+  position: relative;
 }
 
 .dialog-title {
@@ -301,9 +331,13 @@ export default {
   font-weight: 600;
   color: #ffffff;
   letter-spacing: 2px;
+  text-align: center;
 }
 
 .close-btn {
+  position: absolute;
+  top: 10px;
+  right: 24px;
   width: 32px;
   height: 32px;
   background: rgba(255, 255, 255, 0.1);
@@ -328,7 +362,6 @@ export default {
   gap: 16px;
   padding: 20px 24px;
   background: rgba(30, 131, 186, 0.1);
-  border-bottom: 1px solid rgba(60, 218, 206, 0.2);
 }
 
 .filter-item {
@@ -378,6 +411,7 @@ export default {
   width: 100%;
   border-collapse: collapse;
   color: #ffffff;
+  border: 1px solid rgba(60, 218, 206, 0.3);
 }
 
 .data-table thead {
@@ -396,11 +430,19 @@ export default {
   border-bottom: 2px solid rgba(60, 218, 206, 0.3);
 }
 
+.data-table th:first-child {
+  border-right: 1px solid rgba(60, 218, 206, 0.3);
+}
+
 .data-table td {
   padding: 12px 16px;
   text-align: center;
   font-size: 13px;
   border-bottom: 1px solid rgba(60, 218, 206, 0.1);
+}
+
+.data-table td:first-child {
+  border-right: 1px solid rgba(60, 218, 206, 0.2);
 }
 
 .data-table tbody tr {

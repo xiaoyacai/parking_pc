@@ -7,30 +7,84 @@
       frameborder="0"
     ></iframe>
 
+    <!-- 停车区域信息弹窗 -->
+    <div
+      v-if="showAreaPopup"
+      class="area-info-popup"
+      :style="areaPopupStyle"
+      @click.stop
+    >
+      <div class="area-popup-content">
+        <div class="area-popup-title">
+          {{ selectedAreaData?.areaName || "停车区域" }}
+        </div>
+        <div class="area-popup-info">
+          <div class="info-item">
+            <span class="info-label">泊位数：</span>
+            <span class="info-value">{{
+              selectedAreaData?.totalSpaces || 0
+            }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">空位：</span>
+            <span class="info-value">{{
+              selectedAreaData?.availableSpaces || 0
+            }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">空闲率：</span>
+            <span class="info-value">{{
+              selectedAreaData?.occupancyRate || "0%"
+            }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- 散点摄像头弹窗 -->
     <div
       v-if="showScatterCameraPopup"
       class="scatter-camera-popup"
       :style="scatterCameraPopupStyle"
     >
-      <div class="popup-header">
-        <h3>{{ selectedScatterData?.areaName || "停车区域" }}</h3>
-        <button class="close-btn" @click="closeScatterCameraPopup" title="关闭">
-          ✕
-        </button>
-      </div>
-      <div class="popup-content">
-        <!-- 摄像头查看器 -->
-        <CameraViewer
-          :areaId="selectedScatterData?.areaId"
-          :areaName="selectedScatterData?.areaName"
-          :xiaoquId="selectedScatterData?.xiaoquId"
-        />
+      <button class="close-btn" @click="closeScatterCameraPopup" title="关闭">
+        ✕
+      </button>
+      <CameraViewer
+        :areaId="selectedScatterData?.areaId"
+        :areaName="selectedScatterData?.areaName"
+        :xiaoquId="selectedScatterData?.xiaoquId"
+      />
+    </div>
+
+    <!-- 车位悬浮弹窗 -->
+    <div
+      v-if="showSpaceHoverPopup"
+      class="space-hover-popup"
+      :style="spaceHoverPopupStyle"
+      @click.stop
+    >
+      <div class="space-popup-content">
+        <div class="space-popup-title">车位信息</div>
+        <div class="space-popup-info">
+          <div class="info-row">
+            <span class="info-label">车位编号：</span>
+            <span class="info-value">{{
+              selectedSpaceData?.spaceCode || "-"
+            }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">状态：</span>
+            <span class="info-value" :class="selectedSpaceData?.statusClass">
+              {{ selectedSpaceData?.statusText || "-" }}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 车位状态图例 -->
-    <div v-if="isInParkingLot" class="parking-legend">
+    <!-- 车位状态图例 - 已隐藏 -->
+    <div v-if="false" class="parking-legend">
       <div class="legend-item">
         <span class="color-code">#40735d</span>
         <div class="color-box" style="background-color: #40735d"></div>
@@ -70,7 +124,7 @@
 </template>
 
 <script>
-import { onMounted, onUnmounted, watch, ref, computed } from "vue";
+import { onMounted, onUnmounted, watch, ref, computed, nextTick } from "vue";
 import redioParking from "../../redio_parking.json";
 import Camera from "./Camera.vue";
 import CameraViewer from "./CameraViewer.vue";
@@ -113,6 +167,19 @@ export default {
     const scatterCameraPopupPosition = ref({ x: 200, y: 100 });
     const scatterCameraPopupAnchorCoord = ref(null); // 记录摄像头弹窗锚点经纬度
 
+    // 停车区域弹窗状态
+    const showAreaPopup = ref(false);
+    const selectedAreaData = ref(null);
+    const areaPopupPosition = ref({ x: 0, y: 0 });
+
+    // 车位悬浮弹窗状态
+    const showSpaceHoverPopup = ref(false);
+    const selectedSpaceData = ref(null);
+    const spaceHoverPopupPosition = ref({ x: 0, y: 0 });
+    let spaceHoverTimer = null; // 悬浮延迟定时器
+    let areaHoverTimer = null; // 停车区域悬浮定时器
+    let spaceLayerPriorityBoosted = false; // 车位图层优先级是否已提升
+
     const popupStyle = computed(() => ({
       left: `${popupPosition.value.x}px`,
       top: `${popupPosition.value.y}px`,
@@ -121,6 +188,16 @@ export default {
     const scatterCameraPopupStyle = computed(() => ({
       left: `${scatterCameraPopupPosition.value.x}px`,
       top: `${scatterCameraPopupPosition.value.y}px`,
+    }));
+
+    const areaPopupStyle = computed(() => ({
+      left: `${areaPopupPosition.value.x}px`,
+      top: `${areaPopupPosition.value.y}px`,
+    }));
+
+    const spaceHoverPopupStyle = computed(() => ({
+      left: `${spaceHoverPopupPosition.value.x}px`,
+      top: `${spaceHoverPopupPosition.value.y}px`,
     }));
 
     // 判断是否进入了停车场
@@ -206,7 +283,75 @@ export default {
       }
     };
 
-    // 更新摄像头弹窗位置（跟随地图移动）
+    const getRingCenter = (ring) => {
+      if (!Array.isArray(ring) || ring.length === 0) return null;
+      let sumLng = 0;
+      let sumLat = 0;
+      let count = 0;
+
+      ring.forEach((point) => {
+        if (
+          Array.isArray(point) &&
+          point.length >= 2 &&
+          typeof point[0] === "number" &&
+          typeof point[1] === "number"
+        ) {
+          sumLng += point[0];
+          sumLat += point[1];
+          count += 1;
+        }
+      });
+
+      if (!count) return null;
+      return [sumLng / count, sumLat / count];
+    };
+
+    const getClickLngLat = (clickData) => {
+      if (!clickData) return null;
+      if (Array.isArray(clickData.lnglat) && clickData.lnglat.length >= 2) {
+        return clickData.lnglat;
+      }
+      if (clickData.position) {
+        const lng = clickData.position.lng ?? clickData.position.x;
+        const lat = clickData.position.lat ?? clickData.position.y;
+        if (lng != null && lat != null) return [lng, lat];
+      }
+      if (clickData.center) {
+        const lng = clickData.center.lng ?? clickData.center.x;
+        const lat = clickData.center.lat ?? clickData.center.y;
+        if (lng != null && lat != null) return [lng, lat];
+      }
+      return null;
+    };
+
+    const isPointInRing = (point, ring) => {
+      if (!Array.isArray(point) || !Array.isArray(ring) || ring.length < 3) {
+        return false;
+      }
+      const [x, y] = point;
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const xi = ring[i]?.[0];
+        const yi = ring[i]?.[1];
+        const xj = ring[j]?.[0];
+        const yj = ring[j]?.[1];
+        if (
+          typeof xi !== "number" ||
+          typeof yi !== "number" ||
+          typeof xj !== "number" ||
+          typeof yj !== "number"
+        ) {
+          continue;
+        }
+        const intersect =
+          yi > y !== yj > y &&
+          x < ((xj - xi) * (y - yi)) / (yj - yi + 0.0) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    };
+
+    // 更新摄像头弹窗位置
     const updateScatterCameraPopupPosition = () => {
       if (
         !showScatterCameraPopup.value ||
@@ -216,44 +361,287 @@ export default {
       }
 
       const WAYZMap = window.WAYZMapInstance;
-      if (!WAYZMap || typeof WAYZMap.lngLatToPixel !== "function") {
+      if (!WAYZMap || typeof WAYZMap.shxyToPixel !== "function") {
         return;
       }
 
-      try {
-        const [lng, lat] = scatterCameraPopupAnchorCoord.value;
-        const pixel = WAYZMap.lngLatToPixel(lng, lat);
-
-        if (pixel && pixel.x !== undefined && pixel.y !== undefined) {
-          const popupHeight = 500;
-          const popupWidth = 500;
-          const iconHeight = 40;
-          const offset = 5;
-
-          let popupX = pixel.x - popupWidth / 2;
-          let popupY = pixel.y - iconHeight / 2 - popupHeight - offset;
-
-          // 边界检查
-          if (popupX < 10) popupX = 10;
-          if (popupX + popupWidth > window.innerWidth - 10) {
-            popupX = window.innerWidth - popupWidth - 10;
-          }
-          if (popupY < 10) {
-            popupY = pixel.y + offset;
-          }
-
-          scatterCameraPopupPosition.value = { x: popupX, y: popupY };
-        }
-      } catch (e) {
-        console.warn("[MapPanel] 更新摄像头弹窗位置失败:", e);
-      }
+      // 调用 shxyToPixel，结果会通过 xyToPixelCallback 回调返回
+      const [lng, lat] = scatterCameraPopupAnchorCoord.value;
+      WAYZMap.shxyToPixel(lng, lat);
     };
 
     // 关闭摄像头弹窗
     const closeScatterCameraPopup = () => {
+      const WAYZMap = window.WAYZMapInstance;
+      if (WAYZMap && typeof WAYZMap.closePopup === "function") {
+        try {
+          WAYZMap.closePopup("camera-popup");
+        } catch (e) {
+          console.warn("[MapPanel] 关闭摄像头弹窗失败:", e);
+        }
+      }
       showScatterCameraPopup.value = false;
       scatterCameraPopupAnchorCoord.value = null;
       selectedScatterData.value = null;
+    };
+
+    // 在地图上显示摄像头弹窗（使用 Vue 自定义弹窗）
+    const showCameraPopupOnMapNative = async (
+      lng,
+      lat,
+      cameraData,
+      pixelX,
+      pixelY,
+    ) => {
+      console.log("[MapPanel] 显示摄像头弹窗", cameraData);
+      console.log(
+        "[MapPanel] 🔍 接收到的像素坐标 - pixelX:",
+        pixelX,
+        "pixelY:",
+        pixelY,
+      );
+
+      // 将摄像头数据存储到 selectedScatterData 并显示 Vue 弹窗
+      console.log("[MapPanel] 🔍 设置 selectedScatterData:", cameraData);
+      selectedScatterData.value = cameraData;
+      console.log(
+        "[MapPanel] 🔍 selectedScatterData 已设置为:",
+        selectedScatterData.value,
+      );
+
+      console.log(
+        "[MapPanel] 🔍 设置 showScatterCameraPopup = true (之前:",
+        showScatterCameraPopup.value,
+        ")",
+      );
+      showScatterCameraPopup.value = true;
+      console.log(
+        "[MapPanel] 🔍 showScatterCameraPopup 已设置为:",
+        showScatterCameraPopup.value,
+      );
+
+      // 计算弹窗位置
+      // 优先使用传入的像素坐标（从点击事件中获取）
+      if (typeof pixelX === "number" && typeof pixelY === "number") {
+        console.log("[MapPanel] 🔍 使用点击事件的像素坐标");
+        const mapContainer = document.getElementById("myiframe");
+        const panelContainer = document.querySelector(".map-panel");
+
+        if (mapContainer && panelContainer) {
+          const mapRect = mapContainer.getBoundingClientRect();
+          const panelRect = panelContainer.getBoundingClientRect();
+
+          // 计算弹窗相对于 map-panel 的位置
+          const offsetLeft = mapRect.left - panelRect.left;
+          const offsetTop = mapRect.top - panelRect.top;
+
+          // 弹窗尺寸和偏移量
+          const popupHeight = 320;
+          const popupWidth = 350;
+          const iconHeight = 40;
+          const offset = 10;
+
+          // 弹窗应该在图标上方，水平居中
+          let popupX = offsetLeft + pixelX - popupWidth / 2;
+          let popupY =
+            offsetTop + pixelY - iconHeight / 2 - popupHeight - offset;
+
+          // 边界检查 - 保证弹窗在可视区域内
+          const margin = 10;
+          if (popupX < margin) popupX = margin;
+          if (popupX + popupWidth > panelRect.width - margin) {
+            popupX = panelRect.width - popupWidth - margin;
+          }
+          // 如果弹窗超出上边界，改为显示在图标下方
+          if (popupY < margin) {
+            popupY = offsetTop + pixelY + iconHeight / 2 + offset;
+          }
+          // 保证弹窗不超出下边界
+          if (popupY + popupHeight > panelRect.height - margin) {
+            popupY = panelRect.height - popupHeight - margin;
+          }
+
+          scatterCameraPopupPosition.value = { x: popupX, y: popupY };
+          console.log(
+            "[MapPanel] 🔍 使用像素坐标计算的弹窗位置:",
+            scatterCameraPopupPosition.value,
+          );
+        } else {
+          console.warn("[MapPanel] ⚠️ 找不到地图容器或面板容器");
+        }
+      } else {
+        console.warn("[MapPanel] ⚠️ 没有像素坐标，使用智能定位");
+        // 兜底：使用智能定位策略
+        const mapContainer = document.getElementById("myiframe");
+        const panelContainer = document.querySelector(".map-panel");
+
+        if (mapContainer && panelContainer) {
+          const mapRect = mapContainer.getBoundingClientRect();
+          const panelRect = panelContainer.getBoundingClientRect();
+
+          // 计算地图容器相对于面板的偏移
+          const offsetLeft = mapRect.left - panelRect.left;
+          const offsetTop = mapRect.top - panelRect.top;
+
+          // 弹窗尺寸
+          const popupWidth = 350;
+          const popupHeight = 320;
+
+          // 将弹窗放在地图容器的右侧中央位置
+          const popupX = offsetLeft + mapRect.width - popupWidth - 20; // 距离右边缘20px
+          const popupY = offsetTop + (mapRect.height - popupHeight) / 2; // 垂直居中
+
+          scatterCameraPopupPosition.value = { x: popupX, y: popupY };
+          console.log(
+            "[MapPanel] 🔍 使用智能定位，弹窗位置:",
+            scatterCameraPopupPosition.value,
+          );
+        } else {
+          // 最终兜底：使用固定位置
+          scatterCameraPopupPosition.value = { x: 300, y: 150 };
+        }
+      }
+
+      scatterCameraPopupAnchorCoord.value = [lng, lat];
+      console.log(
+        "[MapPanel] 🔍 锚点坐标已设置:",
+        scatterCameraPopupAnchorCoord.value,
+      );
+
+      // 检查弹窗 DOM
+      setTimeout(() => {
+        const popupElement = document.querySelector(".scatter-camera-popup");
+        if (popupElement) {
+          console.log("[MapPanel] ✅ 弹窗 DOM 已渲染");
+          const styles = window.getComputedStyle(popupElement);
+          console.log(
+            "[MapPanel] 🔍 弹窗样式 - display:",
+            styles.display,
+            "visibility:",
+            styles.visibility,
+            "opacity:",
+            styles.opacity,
+          );
+          console.log(
+            "[MapPanel] 🔍 弹窗位置 - left:",
+            styles.left,
+            "top:",
+            styles.top,
+            "z-index:",
+            styles.zIndex,
+          );
+        } else {
+          console.error("[MapPanel] ❌ 弹窗 DOM 未找到！");
+        }
+      }, 100);
+    };
+
+    // 存储当前弹窗的摄像头信息
+    const currentCameraPopupInfo = ref(null);
+
+    // 为地图原生弹窗加载摄像头数据
+    const loadCameraDataForMapPopup = async (xiaoquId) => {
+      console.log(
+        "[MapPanel] loadCameraDataForMapPopup 调用，xiaoquId =",
+        xiaoquId,
+      );
+
+      if (!xiaoquId) {
+        console.warn("[MapPanel] xiaoquId 为空，无法加载摄像头数据");
+        return;
+      }
+
+      try {
+        console.log("[MapPanel] 调用 listMonitor API, 参数:", { xiaoquId });
+        const res = await listMonitor({ xiaoquId: xiaoquId });
+        console.log("[MapPanel] listMonitor 返回:", res);
+
+        // 尝试多种数据结构
+        let cameras = [];
+        if (res?.data?.rows && Array.isArray(res.data.rows)) {
+          cameras = res.data.rows;
+        } else if (res?.rows && Array.isArray(res.rows)) {
+          cameras = res.rows;
+        } else if (res?.data && Array.isArray(res.data)) {
+          cameras = res.data;
+        } else if (Array.isArray(res)) {
+          cameras = res;
+        }
+
+        console.log(`[MapPanel] 获取到 ${cameras.length} 个摄像头`);
+        console.log("[MapPanel] 摄像头列表:", cameras);
+
+        // 过滤有效的摄像头（必须有 mCode）
+        const validCameras = cameras.filter((cam) => cam.mCode);
+        console.log(`[MapPanel] 过滤后有效摄像头数量: ${validCameras.length}`);
+
+        // 获取容器元素（可能在弹窗中或 iframe 中）
+        const viewerElement = document.getElementById(
+          `camera-viewer-${xiaoquId}`,
+        );
+
+        if (!viewerElement) {
+          console.warn(
+            "[MapPanel] 找不到视频容器元素，ID:",
+            `camera-viewer-${xiaoquId}`,
+          );
+          return;
+        }
+
+        if (validCameras.length === 0) {
+          viewerElement.innerHTML =
+            '<div style="color: rgba(255, 255, 255, 0.7); text-align: center;">该区域暂无可用摄像头</div>';
+          return;
+        }
+
+        // 显示第一个摄像头
+        const firstCamera = validCameras[0];
+        console.log("[MapPanel] 准备播放第一个摄像头:", firstCamera);
+
+        // 创建视频播放器容器
+        viewerElement.innerHTML = `
+          <video id="camera-video-${xiaoquId}" 
+                 style="width: 100%; height: 100%; background: #000; object-fit: contain;" 
+                 autoplay muted playsinline>
+          </video>
+        `;
+
+        // 延迟初始化播放器，确保 DOM 已渲染
+        setTimeout(() => {
+          const videoElement = document.getElementById(
+            `camera-video-${xiaoquId}`,
+          );
+          if (!videoElement) {
+            console.error("[MapPanel] 视频元素未找到");
+            return;
+          }
+
+          if (typeof window.AZPlayerV2i !== "function") {
+            console.warn("[MapPanel] AZPlayerV2i 播放器未加载");
+            viewerElement.innerHTML =
+              '<div style="color: #f87171; text-align: center;">⚠️ 播放器未加载</div>';
+            return;
+          }
+
+          try {
+            console.log("[MapPanel] 初始化播放器, mCode:", firstCamera.mCode);
+            currentCameraPlayer = new window.AZPlayerV2i({
+              id: `camera-video-${xiaoquId}`,
+              autoplay: true,
+              controls: true,
+              code: firstCamera.mCode,
+            });
+            console.log("[MapPanel] 播放器初始化成功");
+          } catch (err) {
+            console.error("[MapPanel] 播放器初始化失败:", err);
+            viewerElement.innerHTML =
+              '<div style="color: #f87171; text-align: center;">⚠️ 播放器初始化失败</div>';
+          }
+        }, 200);
+      } catch (err) {
+        console.error("[MapPanel] 加载摄像头数据失败:", err);
+        console.error("[MapPanel] 错误详情:", err.message, err.response);
+      }
     };
 
     // 显示摄像头弹窗（使用地图原生弹窗）
@@ -486,6 +874,10 @@ export default {
         clearCzySpaceLayers();
         await redrawFilteredData();
         highlightFilteredCommunities();
+
+        // 重新获取小区车位总数，确保左侧面板显示正确的总数
+        await fetchResidentialSpaceCount();
+
         console.log("[MapPanel] 已重置到初始地图状态");
       } catch (e) {
         console.error("[MapPanel] resetAfterExit 失败:", e);
@@ -495,7 +887,6 @@ export default {
     const CZY_SPACES_LAYER_ID = "__czy_spaces__";
     const REDIO_LOCATE_LAYER_ID = "__redio_locate__";
     const REDIO_RADIALS_LAYER_ID = "__redio_radials__";
-    const HOVER_POPUP_ID = "hover-layerid";
     const PARKING_LOT_LAYER_ID = "__parking_lots__";
     const PARKING_AREA_LAYER_ID = "__parking_area__";
     const PARKING_SCATTER_LAYER_ID = "__parking_scatter__";
@@ -519,6 +910,7 @@ export default {
     let lastParkingAreas = [];
     let parkingAreaLayerIds = []; // 存储所有区域图层ID
     let cachedParkIconBase64 = null;
+    let lastAreaSpaceStats = {}; // 保存最近一次的区域车位统计结果
 
     const isMapDrawDebugEnabled = () => {
       try {
@@ -537,44 +929,6 @@ export default {
     let czySpaceIdSet = new Set();
     let lastRedioSegmentLayerIds = [];
     let redioSegmentLayerIdSet = new Set();
-    let hoverLayerIdSet = new Set();
-    let lastHoverLayerId = null;
-
-    const getHoverDisplayId = (layerId) => {
-      const text = String(layerId ?? "");
-      const normalizeToken = (token) => {
-        const raw = String(token ?? "").trim();
-        if (!raw) return null;
-        const digitsOnly = raw.replace(/[^\d]/g, "");
-        if (!digitsOnly) return null;
-        return digitsOnly;
-      };
-
-      const underscoreParts = text.split("_");
-      const underscoreTail = normalizeToken(
-        underscoreParts[underscoreParts.length - 1],
-      );
-      if (underscoreTail) return underscoreTail.padStart(3, "0");
-
-      const dashParts = text.split("-");
-      const dashTail = normalizeToken(dashParts[dashParts.length - 1]);
-      if (dashTail) return dashTail.padStart(3, "0");
-
-      const match = text.match(/(\d+)\s*$/);
-      return match ? String(match[1]).padStart(3, "0") : text;
-    };
-
-    const rebuildHoverLayerIdSet = () => {
-      hoverLayerIdSet = new Set([...czyLayerIdSet, ...redioSegmentLayerIdSet]);
-    };
-
-    const closeHoverPopupIfNeeded = (WAYZMap) => {
-      if (lastHoverLayerId === null) return;
-      if (WAYZMap && typeof WAYZMap.closePopup === "function") {
-        WAYZMap.closePopup();
-      }
-      lastHoverLayerId = null;
-    };
 
     const ensureClosedRing = (ring) => {
       if (!Array.isArray(ring) || ring.length < 3) return ring;
@@ -704,14 +1058,14 @@ export default {
         params.deptId = props.selectedDeptId;
       }
 
-      console.log('[MapPanel] buildSpaceInfoParams:', params);
+      console.log("[MapPanel] buildSpaceInfoParams:", params);
       return params;
     };
 
     const getParkingIdFromFilters = (filters) => {
       if (!filters || typeof filters !== "object") return null;
       const val =
-        filters.pId ??           // 新的停车场ID字段
+        filters.pId ?? // 新的停车场ID字段
         filters.pWuyeFzr ??
         filters.pXiaoquId ??
         filters.pJiequId;
@@ -721,19 +1075,31 @@ export default {
 
     const getLotLngLat = (lot) => {
       // 获取经纬度字符串，保持完整精度
-      const lngStr = lot.pLongitude ?? lot.longitude ?? lot.lng ?? lot.x ?? lot.lon;
-      const latStr = lot.pLatitude ?? lot.latitude ?? lot.lat ?? lot.y ?? lot.latitdue;
+      const lngStr =
+        lot.pLongitude ?? lot.longitude ?? lot.lng ?? lot.x ?? lot.lon;
+      const latStr =
+        lot.pLatitude ?? lot.latitude ?? lot.lat ?? lot.y ?? lot.latitdue;
 
       // 转换为数字，但不使用 parseFloat 以避免精度损失
       const lng = Number(lngStr);
       const lat = Number(latStr);
 
-      console.log('[MapPanel] getLotLngLat - 停车场:', lot.pName || lot.id);
-      console.log('[MapPanel] getLotLngLat - 原始经度:', lngStr, '-> 转换后:', lng);
-      console.log('[MapPanel] getLotLngLat - 原始纬度:', latStr, '-> 转换后:', lat);
+      console.log("[MapPanel] getLotLngLat - 停车场:", lot.pName || lot.id);
+      console.log(
+        "[MapPanel] getLotLngLat - 原始经度:",
+        lngStr,
+        "-> 转换后:",
+        lng,
+      );
+      console.log(
+        "[MapPanel] getLotLngLat - 原始纬度:",
+        latStr,
+        "-> 转换后:",
+        lat,
+      );
 
       if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
-        console.warn('[MapPanel] getLotLngLat - 坐标无效');
+        console.warn("[MapPanel] getLotLngLat - 坐标无效");
         return null;
       }
 
@@ -770,7 +1136,9 @@ export default {
 
       // 只在选择了停车场时才定位
       if (!props.selectedFilters || !props.selectedFilters.pId) {
-        console.log("[MapPanel] locateSelectedParking - 没有选择停车场，跳过定位");
+        console.log(
+          "[MapPanel] locateSelectedParking - 没有选择停车场，跳过定位",
+        );
         return;
       }
 
@@ -787,9 +1155,12 @@ export default {
 
       // 根据 pId 查找对应的停车场
       const selectedPId = props.selectedFilters.pId;
-      console.log("[MapPanel] locateSelectedParking - 查找停车场 ID:", selectedPId);
+      console.log(
+        "[MapPanel] locateSelectedParking - 查找停车场 ID:",
+        selectedPId,
+      );
 
-      const targetLot = parkingLotsData.find(lot => {
+      const targetLot = parkingLotsData.find((lot) => {
         const lotId = lot.pId || lot.id;
         return String(lotId) === String(selectedPId);
       });
@@ -799,36 +1170,46 @@ export default {
         const coord = getLotLngLat(targetLot);
         if (coord) {
           const [lng, lat] = coord;
-          console.log("[MapPanel] locateSelectedParking - 准备调用 goToPoint，坐标:", lng, lat);
+          console.log(
+            "[MapPanel] locateSelectedParking - 准备调用 goToPoint，坐标:",
+            lng,
+            lat,
+          );
 
           // 在定位前先清除所有区域高亮，避免 iframe 内部使用缓存的区域中心点
           try {
-            if (typeof WAYZMap.PudongGrid === 'function') {
+            if (typeof WAYZMap.PudongGrid === "function") {
               WAYZMap.PudongGrid(false);
             }
-            if (typeof WAYZMap.PudongNeighborhood === 'function') {
+            if (typeof WAYZMap.PudongNeighborhood === "function") {
               WAYZMap.PudongNeighborhood(false);
             }
-            if (typeof WAYZMap.PudongCommunity === 'function') {
+            if (typeof WAYZMap.PudongCommunity === "function") {
               WAYZMap.PudongCommunity(false);
             }
-            console.log("[MapPanel] locateSelectedParking - 已清除所有区域高亮");
+            console.log(
+              "[MapPanel] locateSelectedParking - 已清除所有区域高亮",
+            );
           } catch (err) {
-            console.warn("[MapPanel] locateSelectedParking - 清除区域高亮失败:", err);
+            console.warn(
+              "[MapPanel] locateSelectedParking - 清除区域高亮失败:",
+              err,
+            );
           }
 
-          try {
-            WAYZMap.goToPoint({
-              x: String(lng),
-              y: String(lat),
-              zoom: 18,
-              hasimg: false,
-            });
-            console.log("[MapPanel] locateSelectedParking - 已调用 goToPoint，停车场:", targetLot.pName || targetLot.name, "ID:", selectedPId);
-            return;
-          } catch (err) {
-            console.error("[MapPanel] locateSelectedParking - 定位停车场失败:", err);
-          }
+          // 已注释：避免重复调用 goToPoint，由 Filter 组件统一处理定位
+          // try {
+          //   WAYZMap.goToPoint({
+          //     x: String(lng),
+          //     y: String(lat),
+          //     zoom: 18,
+          //     hasimg: false,
+          //   });
+          //   console.log("[MapPanel] locateSelectedParking - 已调用 goToPoint，停车场:", targetLot.pName || targetLot.name, "ID:", selectedPId);
+          //   return;
+          // } catch (err) {
+          //   console.error("[MapPanel] locateSelectedParking - 定位停车场失败:", err);
+          // }
         }
       }
 
@@ -839,18 +1220,19 @@ export default {
 
         if (coord) {
           const [lng, lat] = coord;
-          try {
-            WAYZMap.goToPoint({
-              x: String(lng),
-              y: String(lat),
-              zoom: 18,
-              hasimg: false,
-            });
-            console.log("[MapPanel] 已定位到停车场", lot.pName || lot.id);
-            return;
-          } catch (err) {
-            console.error("[MapPanel] 定位停车场失败:", err);
-          }
+          // 已注释：避免重复调用 goToPoint，由 Filter 组件统一处理定位
+          // try {
+          //   WAYZMap.goToPoint({
+          //     x: String(lng),
+          //     y: String(lat),
+          //     zoom: 18,
+          //     hasimg: false,
+          //   });
+          //   console.log("[MapPanel] 已定位到停车场", lot.pName || lot.id);
+          //   return;
+          // } catch (err) {
+          //   console.error("[MapPanel] 定位停车场失败:", err);
+          // }
         }
       }
 
@@ -895,19 +1277,20 @@ export default {
       else if (maxRange < 0.05) zoom = 15;
       else zoom = 14;
 
-      try {
-        WAYZMap.goToPoint({
-          x: String(centerLng),
-          y: String(centerLat),
-          zoom: zoom,
-          hasimg: false,
-        });
-        console.log(
-          `[MapPanel] 已定位到小区 ${parkingLotsData.length} 个停车场的中心区域，zoom=${zoom}`,
-        );
-      } catch (err) {
-        console.error("[MapPanel] 定位失败:", err);
-      }
+      // 已注释：避免重复调用 goToPoint，由 Filter 组件统一处理定位
+      // try {
+      //   WAYZMap.goToPoint({
+      //     x: String(centerLng),
+      //     y: String(centerLat),
+      //     zoom: zoom,
+      //     hasimg: false,
+      //   });
+      //   console.log(
+      //     `[MapPanel] 已定位到小区 ${parkingLotsData.length} 个停车场的中心区域，zoom=${zoom}`,
+      //   );
+      // } catch (err) {
+      //   console.error("[MapPanel] 定位失败:", err);
+      // }
     };
 
     const parseAreaDataValue = (value) => {
@@ -1210,6 +1593,28 @@ export default {
 
         console.log(`[MapPanel] 获取到 ${areasList.length} 个停车区域`);
 
+        // ========== 关键步骤：统计区域车位信息 ==========
+        // 先确保车位数据已加载
+        if (!czySpacesRawData || czySpacesRawData.length === 0) {
+          await ensureCzyRingsLoaded();
+        }
+
+        // 统计每个区域的车位信息
+        const areaSpaceStats = buildAreaSpaceStatistics();
+
+        // 将统计结果合并到区域列表中
+        for (const area of areasList) {
+          const areaId = String(area.id || area.areaId);
+          const stats = areaSpaceStats[areaId];
+          if (stats) {
+            // 更新区域的车位数据字段
+            area.aSpacecount = stats.totalSpaces; // 泊车位字段
+            area.aUsedcount = stats.occupiedSpaces; // 已使用车位
+            area.aFreecount = stats.freeSpaces; // 空闲车位
+          }
+        }
+        // ==========================================
+
         // 绘制所有停车区域（虚线边框）
         const WAYZMap = window.WAYZMapInstance;
         if (!WAYZMap || typeof WAYZMap.addPolygonToMap !== "function") {
@@ -1232,11 +1637,12 @@ export default {
               rings: [ring],
               area: area, // 保存完整的区域数据，用于计算颜色
             });
-            // 记录简化信息用于后续撒点：id 与 ring
+            // 记录完整信息用于后续撒点和点击弹窗：id、ring 和完整区域数据
             lastParkingAreas.push({
               id: String(area.id || area.areaId),
               name: area.areaName || "",
               ring,
+              fullData: area, // 保存完整的区域数据
             });
           }
         }
@@ -1256,11 +1662,16 @@ export default {
             const borderColor = getAreaBorderColor(areaData.area);
             const areaLayerId = `${PARKING_AREA_LAYER_ID}_${areaData.lineId}`;
 
+            // 将边框颜色转换为带透明度的填充颜色
+            const fillColor = borderColor.startsWith("#")
+              ? `${borderColor}33` // 添加透明度 (20%)
+              : borderColor.replace(")", ", 0.2)").replace("rgb(", "rgba(");
+
             try {
               WAYZMap.addPolygonToMap({
                 layerId: areaLayerId,
                 isGoLocate: false,
-                isblock: true,
+                isblock: false, // 改为 false 以启用点击事件
                 legendVisible: false,
                 popupEnabled: false,
                 geometrys: [
@@ -1275,8 +1686,8 @@ export default {
                   "line-dasharray": [2, 1],
                   lineDasharray: [2, 1],
                   "line-type": "dash",
-                  "fill-color": "rgba(0, 229, 255, 0.08)",
-                  "fill-opacity": 0.08,
+                  "fill-color": fillColor,
+                  "fill-opacity": 0.2,
                 },
               });
               parkingAreaLayerIds.push(areaLayerId); // 记录图层ID
@@ -1434,6 +1845,12 @@ export default {
               DATANAME: area.name || "",
               AREAID: area.id,
               AREANAME: area.name || "",
+              X: String(lng),
+              Y: String(finalLat),
+              lng: String(lng),
+              lat: String(finalLat),
+              pointX: String(lng),
+              pointY: String(finalLat),
             },
           });
         }
@@ -1471,10 +1888,10 @@ export default {
           "pJiequId",
           "pXiaoquId",
           "pWuyeFzr",
-          "gridName",        // 新增：综合网格
+          "gridName", // 新增：综合网格
           "neighborhoodName", // 新增：居委会
-          "communityName",    // 新增：社区
-          "pId",             // 新增：停车场ID
+          "communityName", // 新增：社区
+          "pId", // 新增：停车场ID
         ];
         for (const key of keys) {
           const val = filters[key];
@@ -1539,8 +1956,8 @@ export default {
           },
         );
         updatePendingParkingLocate();
-        // 在绘制完停车场撒点后自动定位
-        locateSelectedParking();
+        // 在绘制完停车场撒点后自动定位 - 已移至 watch 监听器中延迟调用，避免重复定位
+        // locateSelectedParking();
         return true;
       } catch (err) {
         console.error("[MapPanel] 获取停车场列表失败:", err);
@@ -1767,8 +2184,9 @@ export default {
           spaceInfo = czySpacesRawData.find(
             (space) =>
               space &&
-              String(space.id || space.psId || space.spaceId || "") ===
-                String(id),
+              (String(space.id || space.psId || space.spaceId || "") ===
+                String(id) ||
+                String(space.psCode || space.code || "") === String(id)),
           );
         }
 
@@ -1814,6 +2232,17 @@ export default {
 
         // 返回包含状态信息的数据：[id, ring, occupyStatus]
         const occupyStatus = spaceInfo?.psOccupyStatus ?? null;
+
+        // 添加调试日志：输出前5个车位的状态信息
+        if (entries.length < 5) {
+          console.log(`[MapPanel] 车位状态调试 #${entries.length}:`, {
+            车位ID: id,
+            占用状态: occupyStatus,
+            状态类型: typeof occupyStatus,
+            原始数据: spaceInfo,
+          });
+        }
+
         entries.push([id, normalized, occupyStatus]);
       }
 
@@ -1833,6 +2262,83 @@ export default {
       }
 
       return entries;
+    };
+
+    // 统计每个区域的车位信息
+    const buildAreaSpaceStatistics = () => {
+      const areaStats = {}; // { areaId: { totalSpaces: number, freeSpaces: number } }
+
+      if (!Array.isArray(czySpacesRawData)) {
+        console.log("[MapPanel] czySpacesRawData 为空或非数组，跳过统计");
+        return areaStats;
+      }
+
+      // 遍历所有车位数据
+      for (const space of czySpacesRawData) {
+        if (!space) continue;
+
+        // 获取区域ID（尝试多个字段名）
+        const areaId =
+          space.psAreaId ||
+          space.areaId ||
+          space.pAreaId ||
+          space.parkingAreaId;
+
+        // 获取停车场ID（用于过滤）
+        const spaceLotId = String(
+          space.psLotId || space.pId || space.lotId || space.parkingLotId || "",
+        );
+
+        // 如果设置了当前停车场ID，则只统计该停车场的车位
+        if (
+          currentParkingLotId.value &&
+          spaceLotId &&
+          spaceLotId !== currentParkingLotId.value
+        ) {
+          continue;
+        }
+
+        // 如果没有区域ID，跳过该车位
+        if (!areaId) continue;
+
+        const areaIdStr = String(areaId);
+
+        // 初始化该区域的统计数据
+        if (!areaStats[areaIdStr]) {
+          areaStats[areaIdStr] = {
+            totalSpaces: 0,
+            freeSpaces: 0,
+            occupiedSpaces: 0,
+          };
+        }
+
+        // 统计车位总数
+        areaStats[areaIdStr].totalSpaces++;
+
+        // 根据车位状态统计
+        const occupyStatus = space.psOccupyStatus;
+        if (occupyStatus === 0) {
+          // 0 = 空闲
+          areaStats[areaIdStr].freeSpaces++;
+        } else if (occupyStatus === 1) {
+          // 1 = 占用
+          areaStats[areaIdStr].occupiedSpaces++;
+        }
+      }
+
+      console.log("[MapPanel] ========== 区域车位统计结果 ==========");
+      console.log("[MapPanel] 区域统计数据:", areaStats);
+      for (const [areaId, stats] of Object.entries(areaStats)) {
+        console.log(
+          `  区域 ${areaId}: 总车位=${stats.totalSpaces}, 空闲=${stats.freeSpaces}, 占用=${stats.occupiedSpaces}`,
+        );
+      }
+      console.log("[MapPanel] ==========================================");
+
+      // 保存统计结果到全局变量，供弹窗显示使用
+      lastAreaSpaceStats = areaStats;
+
+      return areaStats;
     };
 
     const getBBoxRing = (entries) => {
@@ -1960,11 +2466,25 @@ export default {
       const drawToken = ++czyDrawSeq;
 
       try {
-        closeHoverPopupIfNeeded(WAYZMap);
         if (czyBatchIntervalTimer) {
           clearTimeout(czyBatchIntervalTimer);
           czyBatchIntervalTimer = null;
         }
+
+        // ========== 关键步骤：在绘制车位前更新区域数据 ==========
+        // 重新统计区域车位信息
+        const areaSpaceStats = buildAreaSpaceStatistics();
+        // 更新已保存的区域数据中的车位统计
+        for (const areaInfo of lastParkingAreas) {
+          const areaId = areaInfo.id;
+          const stats = areaSpaceStats[areaId];
+          if (stats && areaInfo.fullData) {
+            areaInfo.fullData.aSpacecount = stats.totalSpaces;
+            areaInfo.fullData.aUsedcount = stats.occupiedSpaces;
+            areaInfo.fullData.aFreecount = stats.freeSpaces;
+          }
+        }
+        // ==========================================
 
         const entries = getCzyEntries();
         if (!entries.length) {
@@ -2002,14 +2522,17 @@ export default {
           const baseId = `${CZY_SPACES_LAYER_ID}_batch_${i}`;
           batchLayerIds.push(baseId);
           // 每个批次可能创建3个图层：free、occupied、unknown
-          allLayerIds.push(`${baseId}_free`, `${baseId}_occupied`, `${baseId}_unknown`);
+          allLayerIds.push(
+            `${baseId}_free`,
+            `${baseId}_occupied`,
+            `${baseId}_unknown`,
+          );
         }
 
         // 更新图层 ID 集合
         lastCzyLayerIds = allLayerIds;
         czyLayerIdSet = new Set(allLayerIds);
         czySpaceIdSet = new Set(entries.map(([id]) => String(id)));
-        rebuildHoverLayerIdSet();
 
         let index = 0;
         let batchIndex = 0;
@@ -2021,9 +2544,9 @@ export default {
           const end = Math.min(index + BATCH_SIZE, total);
 
           // 按状态分组车位：空闲(0)、占用(1)、未知(null)
-          const freeSpaces = [];    // 状态 0 - 空闲车位
+          const freeSpaces = []; // 状态 0 - 空闲车位
           const occupiedSpaces = []; // 状态 1 - 占用车位
-          const unknownSpaces = [];  // 状态未知
+          const unknownSpaces = []; // 状态未知
 
           for (let i = index; i < end; i++) {
             const [id, ring, occupyStatus] = entries[i];
@@ -2045,6 +2568,14 @@ export default {
           // 绘制空闲车位（绿色 #40735d）
           if (freeSpaces.length > 0) {
             const freeLayerId = `${batchLayerIds[batchIndex]}_free`;
+
+            // 添加调试日志：输出空闲车位数量
+            if (batchIndex === 0) {
+              console.log(
+                `[MapPanel] 本批次空闲车位数量: ${freeSpaces.length}`,
+              );
+            }
+
             WAYZMap.addPolygonToMap({
               layerId: freeLayerId,
               isGoLocate: false,
@@ -2053,9 +2584,9 @@ export default {
               popupEnabled: true,
               geometrys: freeSpaces,
               symbolStyle: {
-                "line-color": "#40735d",
+                "line-color": "#ffffff",
                 "fill-color": "#40735d",
-                "fill-opacity": 0.6,
+                "fill-opacity": 0.85,
                 "line-width": 1,
               },
             });
@@ -2064,6 +2595,14 @@ export default {
           // 绘制占用车位（紫红色 #95587b）
           if (occupiedSpaces.length > 0) {
             const occupiedLayerId = `${batchLayerIds[batchIndex]}_occupied`;
+
+            // 添加调试日志：输出占用车位数量
+            if (batchIndex === 0) {
+              console.log(
+                `[MapPanel] 本批次占用车位数量: ${occupiedSpaces.length}`,
+              );
+            }
+
             WAYZMap.addPolygonToMap({
               layerId: occupiedLayerId,
               isGoLocate: false,
@@ -2072,9 +2611,9 @@ export default {
               popupEnabled: true,
               geometrys: occupiedSpaces,
               symbolStyle: {
-                "line-color": "#95587b",
+                "line-color": "#ffffff",
                 "fill-color": "#95587b",
-                "fill-opacity": 0.6,
+                "fill-opacity": 0.85,
                 "line-width": 1,
               },
             });
@@ -2091,7 +2630,7 @@ export default {
               popupEnabled: true,
               geometrys: unknownSpaces,
               symbolStyle: {
-                "line-color": "#00E5FF",
+                "line-color": "#ffffff",
                 "fill-color": "#00E5FF",
                 "fill-opacity": 0.25,
                 "line-width": 1,
@@ -2151,10 +2690,22 @@ export default {
       lastCzyLayerIds = [];
       czyLayerIdSet = new Set();
       czySpaceIdSet = new Set();
-      rebuildHoverLayerIdSet();
       czyRingsFromApi = null;
       czySpacesRawData = null;
       currentParkingLotId.value = null; // 清除当前停车场 ID
+
+      // 重置图层优先级标志和定时器
+      spaceLayerPriorityBoosted = false;
+      if (areaHoverTimer) {
+        clearTimeout(areaHoverTimer);
+        areaHoverTimer = null;
+      }
+      if (spaceHoverTimer) {
+        clearTimeout(spaceHoverTimer);
+        spaceHoverTimer = null;
+      }
+      showSpaceHoverPopup.value = false;
+
       console.log("[MapPanel] 已清除车位图层和停车场 ID");
     };
 
@@ -2195,7 +2746,6 @@ export default {
 
     //     lastRedioSegmentLayerIds = entries.map(([id]) => id);
     //     redioSegmentLayerIdSet = new Set(lastRedioSegmentLayerIds);
-    //     rebuildHoverLayerIdSet();
 
     //     const bboxRing = getBBoxRing(entries);
     //     if (bboxRing) {
@@ -2290,13 +2840,13 @@ export default {
         const filters = props.selectedFilters || {};
 
         // 先清除所有行政区高亮
-        if (typeof WAYZMap.PudongGrid === 'function') {
+        if (typeof WAYZMap.PudongGrid === "function") {
           WAYZMap.PudongGrid(false);
         }
-        if (typeof WAYZMap.PudongNeighborhood === 'function') {
+        if (typeof WAYZMap.PudongNeighborhood === "function") {
           WAYZMap.PudongNeighborhood(false);
         }
-        if (typeof WAYZMap.PudongCommunity === 'function') {
+        if (typeof WAYZMap.PudongCommunity === "function") {
           WAYZMap.PudongCommunity(false);
         }
 
@@ -2310,47 +2860,97 @@ export default {
         // 根据筛选参数决定高亮哪一层
         if (filters.communityName) {
           // 第3层：社区 - 高亮社区
-          if (typeof WAYZMap.PudongCommunity === 'function') {
-            console.log(`[MapPanel] highlightFilteredCommunities - 准备高亮社区: ${filters.communityName}`);
-            WAYZMap.PudongCommunity(true, highlightStyle, [filters.communityName], false);
-            console.log(`[MapPanel] highlightFilteredCommunities - 已调用 PudongCommunity`);
+          if (typeof WAYZMap.PudongCommunity === "function") {
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 准备高亮社区: ${filters.communityName}`,
+            );
+            WAYZMap.PudongCommunity(
+              true,
+              highlightStyle,
+              [filters.communityName],
+              false,
+            );
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 已调用 PudongCommunity`,
+            );
           }
         } else if (filters.neighborhoodName) {
           // 第2层：居委会 - 高亮居委会
-          if (typeof WAYZMap.PudongNeighborhood === 'function') {
-            console.log(`[MapPanel] highlightFilteredCommunities - 准备高亮居委会: ${filters.neighborhoodName}`);
-            WAYZMap.PudongNeighborhood(true, highlightStyle, [filters.neighborhoodName], false);
-            console.log(`[MapPanel] highlightFilteredCommunities - 已调用 PudongNeighborhood`);
+          if (typeof WAYZMap.PudongNeighborhood === "function") {
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 准备高亮居委会: ${filters.neighborhoodName}`,
+            );
+            WAYZMap.PudongNeighborhood(
+              true,
+              highlightStyle,
+              [filters.neighborhoodName],
+              false,
+            );
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 已调用 PudongNeighborhood`,
+            );
           }
         } else if (filters.gridName) {
           // 第1层：综合网格 - 高亮网格
-          if (typeof WAYZMap.PudongGrid === 'function') {
-            console.log(`[MapPanel] highlightFilteredCommunities - 准备高亮综合网格: ${filters.gridName}`);
+          if (typeof WAYZMap.PudongGrid === "function") {
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 准备高亮综合网格: ${filters.gridName}`,
+            );
             WAYZMap.PudongGrid(true, highlightStyle, [filters.gridName], false);
-            console.log(`[MapPanel] highlightFilteredCommunities - 已调用 PudongGrid`);
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 已调用 PudongGrid`,
+            );
           }
         } else {
           // 没有行政区筛选时，根据停车场数据高亮所有相关小区
           let communityNames = [];
           if (parkingLotsData && parkingLotsData.length > 0) {
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 停车场数据总数: ${parkingLotsData.length}`,
+            );
             const names = parkingLotsData
               .map((lot) => {
-                return (
+                const name =
                   lot.pXiaoquName ||
                   lot.xiaoquName ||
                   lot.communityName ||
                   lot.community ||
-                  ""
-                );
+                  "";
+                if (name) {
+                  console.log(
+                    `[MapPanel] 停车场 ${lot.pName || lot.name} 的小区名称: ${name}`,
+                  );
+                }
+                return name;
               })
               .filter((name) => name && name.trim() !== "");
             communityNames = [...new Set(names)];
+          } else {
+            console.warn(
+              `[MapPanel] highlightFilteredCommunities - parkingLotsData 为空或未定义`,
+            );
           }
 
-          if (typeof WAYZMap.PudongCommunity === 'function') {
-            console.log(`[MapPanel] highlightFilteredCommunities - 准备高亮所有小区，共 ${communityNames.length} 个:`, communityNames);
-            WAYZMap.PudongCommunity(true, highlightStyle, communityNames, false);
-            console.log(`[MapPanel] highlightFilteredCommunities - 已调用 PudongCommunity`);
+          if (typeof WAYZMap.PudongCommunity === "function") {
+            console.log(
+              `[MapPanel] highlightFilteredCommunities - 准备高亮所有小区，共 ${communityNames.length} 个:`,
+              communityNames,
+            );
+            if (communityNames.length > 0) {
+              WAYZMap.PudongCommunity(
+                true,
+                highlightStyle,
+                communityNames,
+                false,
+              );
+              console.log(
+                `[MapPanel] highlightFilteredCommunities - 已调用 PudongCommunity`,
+              );
+            } else {
+              console.warn(
+                `[MapPanel] highlightFilteredCommunities - 没有可高亮的小区名称`,
+              );
+            }
           }
         }
       } catch (err) {
@@ -2410,6 +3010,33 @@ export default {
       tryRunInitialMapActions();
       // drawRedioParking();
 
+      // 隐藏地图默认的悬停弹窗/光标样式
+      try {
+        const mapContainer = document.querySelector("#map");
+        if (mapContainer) {
+          // 添加样式来隐藏地图默认的黑色弹窗/提示
+          const style = document.createElement("style");
+          style.textContent = `
+            /* 隐藏地图库默认的悬停弹窗 */
+            .wayz-popup, .wayz-tooltip, .mapboxgl-popup, 
+            [class*="popup"]:not(.scatter-camera-popup):not(.area-info-popup),
+            [class*="tooltip"],
+            [class*="hover-popup"],
+            .map-hover { 
+              display: none !important; 
+            }
+            /* 恢复默认鼠标样式 */
+            #map, .map-container, canvas { 
+              cursor: default !important; 
+            }
+          `;
+          mapContainer.appendChild(style);
+          console.log("[MapPanel] 已注入 CSS 隐藏地图默认弹窗");
+        }
+      } catch (e) {
+        console.warn("[MapPanel] 注入 CSS 失败:", e);
+      }
+
       // 触发地图加载完成事件
       emit("map-loaded");
     };
@@ -2434,13 +3061,27 @@ export default {
         // 清除散点图层
         clearParkingScatterLayer();
         await redrawFilteredData();
+        // 已注释：避免重复调用 goToPoint，由 Filter 组件统一处理定位
         // 在重新绘制后自动定位到选中的停车场
         // 添加延迟，确保 highlightFilteredCommunities 的操作完全完成
-        setTimeout(() => {
-          locateSelectedParking();
-        }, 300);
+        // setTimeout(() => {
+        //   locateSelectedParking();
+        // }, 300);
       },
       { deep: true },
+    );
+
+    // 监听摄像头弹窗显示状态，在显示时更新位置
+    watch(
+      () => showScatterCameraPopup.value,
+      (newVal) => {
+        if (newVal) {
+          // 使用 nextTick 确保 DOM 已更新
+          nextTick(() => {
+            updateScatterCameraPopupPosition();
+          });
+        }
+      },
     );
 
     const highlightSingleCommunityFromParking = (parking) => {
@@ -2467,7 +3108,7 @@ export default {
             lineWidth: 1,
           },
           targetName,
-          true,  // 改为 true，选择停车场后自动定位到小区
+          true, // 改为 true，选择停车场后自动定位到小区
         );
         console.log("[MapPanel] 仅高亮当前小区并定位:", targetName);
       } catch (e) {
@@ -2667,14 +3308,14 @@ export default {
     const clickFunc = async ({ layers, clickData }) => {
       const debugEnabled = isMapDrawDebugEnabled();
 
-      console.log(
-        new Date(),
-        "🚀 ~ clickFunc ~ layers, clickData:",
-        layers,
-        clickData,
-      );
-      console.log("[MapPanel] PARKING_LOT_LAYER_ID =", PARKING_LOT_LAYER_ID);
       if (debugEnabled) {
+        console.log(
+          new Date(),
+          "🚀 ~ clickFunc ~ layers, clickData:",
+          layers,
+          clickData,
+        );
+        console.log("[MapPanel] PARKING_LOT_LAYER_ID =", PARKING_LOT_LAYER_ID);
         console.log(
           "[MapPanel] layers type:",
           typeof layers,
@@ -2693,12 +3334,15 @@ export default {
         }
       }
 
-      // 检查是否点击了停车场或区域散点图层
+      // 检查是否点击了停车场、区域散点或停车区域图层
       // layers 是一个对象数组，每个对象有 layerid 属性
       let isClickedParkingLot = false;
       let isClickedParkingScatter = false;
+      let isClickedParkingArea = false;
       let parkingLayerData = null;
       let parkingScatterData = null;
+      let parkingAreaLayerData = null;
+      let clickedAreaId = null;
 
       if (Array.isArray(layers)) {
         // 找到停车场图层并获取其数据
@@ -2708,17 +3352,199 @@ export default {
         parkingScatterData = layers.find(
           (layer) => layer?.layerid === PARKING_SCATTER_LAYER_ID,
         );
+
+        // 检查是否点击了停车区域图层
+        parkingAreaLayerData = layers.find((layer) => {
+          const layerIdRaw =
+            layer?.layerid ||
+            layer?.layerId ||
+            layer?.layerID ||
+            layer?.id ||
+            layer?.name;
+          const layerId =
+            layerIdRaw === undefined || layerIdRaw === null
+              ? null
+              : String(layerIdRaw);
+          return layerId && layerId.startsWith(PARKING_AREA_LAYER_ID);
+        });
+
         isClickedParkingLot = !!parkingLayerData;
         isClickedParkingScatter = !!parkingScatterData;
+        isClickedParkingArea = !!parkingAreaLayerData;
+
+        // 如果点击了停车区域，提取区域ID
+        if (isClickedParkingArea && parkingAreaLayerData) {
+          const layerIdRaw =
+            parkingAreaLayerData.layerid ||
+            parkingAreaLayerData.layerId ||
+            parkingAreaLayerData.layerID ||
+            parkingAreaLayerData.id ||
+            parkingAreaLayerData.name;
+          const layerId =
+            layerIdRaw === undefined || layerIdRaw === null
+              ? ""
+              : String(layerIdRaw);
+          let extracted = layerId.slice(PARKING_AREA_LAYER_ID.length);
+          if (extracted.startsWith("_")) {
+            extracted = extracted.slice(1);
+          }
+          clickedAreaId = extracted || null;
+        }
       }
 
-      console.log("[MapPanel] isClickedParkingLot =", isClickedParkingLot);
-      console.log("[MapPanel] parkingLayerData =", parkingLayerData);
-      console.log(
-        "[MapPanel] isClickedParkingScatter =",
-        isClickedParkingScatter,
-      );
-      console.log("[MapPanel] parkingScatterData =", parkingScatterData);
+      if (!isClickedParkingArea && Array.isArray(lastParkingAreas)) {
+        const clickLngLat = getClickLngLat(clickData);
+        if (clickLngLat) {
+          const hitArea = lastParkingAreas.find((area) =>
+            isPointInRing(clickLngLat, area?.ring),
+          );
+          if (hitArea) {
+            isClickedParkingArea = true;
+            clickedAreaId = hitArea.id;
+            if (debugEnabled) {
+              console.log(
+                "[MapPanel] 点击车位但命中区域多边形，fallback areaId =",
+                clickedAreaId,
+              );
+            }
+          }
+        }
+      }
+
+      if (debugEnabled) {
+        console.log("[MapPanel] isClickedParkingLot =", isClickedParkingLot);
+        console.log("[MapPanel] parkingLayerData =", parkingLayerData);
+        console.log(
+          "[MapPanel] isClickedParkingScatter =",
+          isClickedParkingScatter,
+        );
+        console.log("[MapPanel] parkingScatterData =", parkingScatterData);
+        console.log("[MapPanel] isClickedParkingArea =", isClickedParkingArea);
+        console.log("[MapPanel] clickedAreaId =", clickedAreaId);
+      }
+
+      // 处理停车区域点击
+      if (isClickedParkingArea && clickedAreaId) {
+        console.log("[MapPanel] 点击了停车区域，区域ID:", clickedAreaId);
+
+        // 查找对应的区域数据
+        console.log("[MapPanel] lastParkingAreas =", lastParkingAreas);
+        const areaData = lastParkingAreas.find(
+          (area) => area.id === clickedAreaId,
+        );
+        console.log("[MapPanel] 找到的 areaData =", areaData);
+
+        if (areaData && areaData.fullData) {
+          const area = areaData.fullData;
+
+          // 计算空闲率（使用区域接口字段）
+          const totalSpaces = area.totalSpaces || 0;
+          const freeSpaces = area.freeSpaces || 0;
+          const occupancyRate =
+            totalSpaces > 0
+              ? ((freeSpaces / totalSpaces) * 100).toFixed(1) + "%"
+              : "0%";
+
+          // 使用地图原生弹窗显示停车区域信息
+          const WAYZMap = window.WAYZMapInstance;
+          console.log("[MapPanel] WAYZMap =", WAYZMap);
+          console.log("[MapPanel] WAYZMap.showPopup =", WAYZMap?.showPopup);
+          console.log("[MapPanel] clickData =", clickData);
+          console.log("[MapPanel] clickData.lnglat =", clickData?.lnglat);
+          console.log("[MapPanel] clickData.center =", clickData?.center);
+          console.log("[MapPanel] clickData.position =", clickData?.position);
+
+          if (WAYZMap && typeof WAYZMap.showPopup === "function" && clickData) {
+            // 尝试从多个可能的位置获取经纬度
+            let lng, lat;
+
+            if (clickData.lnglat && Array.isArray(clickData.lnglat)) {
+              [lng, lat] = clickData.lnglat;
+            } else if (clickData.center) {
+              lng = clickData.center.lng || clickData.center.x;
+              lat = clickData.center.lat || clickData.center.y;
+            } else if (clickData.position) {
+              lng = clickData.position.lng || clickData.position.x;
+              lat = clickData.position.lat || clickData.position.y;
+            }
+
+            if (lng == null || lat == null) {
+              const ringCenter = getRingCenter(areaData.ring);
+              if (ringCenter) {
+                [lng, lat] = ringCenter;
+                console.log(
+                  "[MapPanel] 使用区域 ring 中心点作为弹窗坐标:",
+                  ringCenter,
+                );
+              }
+            }
+
+            if (lng != null && lat != null) {
+              const content = `
+                <div style="width: 280px; padding: 15px; background: rgba(36, 92, 139, 0.95); border-radius: 8px; border: 2px solid #40e0ff; color: white; font-family: 'Microsoft YaHei', Arial, sans-serif; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);">
+                  <div style="font-size: 16px; font-weight: 600; color: #40e0ff; margin-bottom: 12px; border-bottom: 1px solid rgba(64, 224, 255, 0.3); padding-bottom: 8px;">
+                    ${area.areaName || "停车区域"}
+                  </div>
+                  <div style="font-size: 14px; line-height: 1.8; color: rgba(255, 255, 255, 0.9);">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                      <span>泊位数：</span>
+                      <span style="font-weight: 600; color: #3cdace;">${totalSpaces}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                      <span>空位：</span>
+                      <span style="font-weight: 600; color: #4ade80;">${freeSpaces}</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between;">
+                      <span>空闲率：</span>
+                      <span style="font-weight: 600; color: #fbbf24;">${occupancyRate}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+
+              WAYZMap.showPopup([
+                { x: lng, y: lat, content: content, id: "area-popup" },
+              ]);
+
+              console.log(
+                "[MapPanel] 显示停车区域地图原生弹窗:",
+                area.areaName,
+                "坐标:",
+                [lng, lat],
+              );
+            } else {
+              console.warn(
+                "[MapPanel] 无法获取有效经纬度，lng =",
+                lng,
+                ", lat =",
+                lat,
+              );
+            }
+          } else {
+            console.warn("[MapPanel] 无法显示弹窗，条件检查:");
+            console.warn("  - WAYZMap 存在:", !!WAYZMap);
+            console.warn(
+              "  - showPopup 是函数:",
+              typeof WAYZMap?.showPopup === "function",
+            );
+            console.warn("  - clickData 存在:", !!clickData);
+          }
+        } else {
+          console.warn(
+            "[MapPanel] 未找到区域数据或 fullData 为空，areaData =",
+            areaData,
+          );
+        }
+        return;
+      }
+
+      // 如果点击了其他地方（不是停车区域），关闭地图弹窗
+      if (!isClickedParkingArea) {
+        const WAYZMap = window.WAYZMapInstance;
+        if (WAYZMap && typeof WAYZMap.closePopup === "function") {
+          WAYZMap.closePopup();
+        }
+      }
 
       // 如果弹窗已打开，且点击的不是停车场，则关闭弹窗
       // 但保留停车区域和散点图层的显示
@@ -2768,43 +3594,65 @@ export default {
         console.log("[MapPanel] ========== 开始获取小区ID ==========");
         console.log("[MapPanel] 区域ID (areaId):", areaId);
 
-        if (areaId && areaId !== "detail") {
-          try {
-            // 1. 先获取区域详情，获取停车场ID (lotId)
-            const areaDetail = await getParkingAreaDetail({ id: areaId });
-            console.log(
-              "[MapPanel] 区域详情完整返回:",
-              JSON.stringify(areaDetail, null, 2),
-            );
+        // 优先从 attributes 直接获取小区ID（可能字段名为 XIAOQUID、xiaoquId 等）
+        xiaoquId =
+          attributes.XIAOQUID ||
+          attributes.xiaoquId ||
+          attributes.pXiaoquId ||
+          attributes.P_XIAOQUID ||
+          attributes.communityId ||
+          null;
 
-            const lotId = areaDetail?.data?.lotId || areaDetail?.lotId || null;
-            console.log("[MapPanel] 提取到的停车场ID (lotId):", lotId);
-
-            // 2. 如果有停车场ID，再查询停车场详情获取小区ID
-            if (lotId) {
-              try {
-                const lotDetail = await getParkingLotDetail(lotId);
-                console.log(
-                  "[MapPanel] 停车场详情完整返回:",
-                  JSON.stringify(lotDetail, null, 2),
-                );
-
-                // 从停车场详情中提取小区ID，字段名是 pXiaoquId
-                xiaoquId =
-                  lotDetail?.data?.pXiaoquId || lotDetail?.pXiaoquId || null;
-                console.log("[MapPanel] 提取到的小区ID (pXiaoquId):", xiaoquId);
-                console.log("[MapPanel] 小区ID类型:", typeof xiaoquId);
-              } catch (lotErr) {
-                console.error("[MapPanel] 获取停车场详情失败:", lotErr);
-              }
-            } else {
-              console.warn("[MapPanel] 区域详情中没有找到 lotId");
-            }
-          } catch (err) {
-            console.error("[MapPanel] 获取区域详情失败:", err);
-          }
+        if (xiaoquId) {
+          console.log("[MapPanel] ✓ 从 attributes 直接获取到小区ID:", xiaoquId);
         } else {
-          console.warn("[MapPanel] areaId 无效，跳过获取区域详情:", areaId);
+          console.log(
+            "[MapPanel] attributes 中未找到小区ID，尝试通过 API 获取",
+          );
+
+          // 如果 attributes 中没有小区ID，则通过 API 查询
+          if (areaId && areaId !== "detail") {
+            try {
+              // 1. 先获取区域详情，获取停车场ID (lotId)
+              const areaDetail = await getParkingAreaDetail({ id: areaId });
+              console.log(
+                "[MapPanel] 区域详情完整返回:",
+                JSON.stringify(areaDetail, null, 2),
+              );
+
+              const lotId =
+                areaDetail?.data?.lotId || areaDetail?.lotId || null;
+              console.log("[MapPanel] 提取到的停车场ID (lotId):", lotId);
+
+              // 2. 如果有停车场ID，再查询停车场详情获取小区ID
+              if (lotId) {
+                try {
+                  const lotDetail = await getParkingLotDetail(lotId);
+                  console.log(
+                    "[MapPanel] 停车场详情完整返回:",
+                    JSON.stringify(lotDetail, null, 2),
+                  );
+
+                  // 从停车场详情中提取小区ID，字段名是 pXiaoquId
+                  xiaoquId =
+                    lotDetail?.data?.pXiaoquId || lotDetail?.pXiaoquId || null;
+                  console.log(
+                    "[MapPanel] 提取到的小区ID (pXiaoquId):",
+                    xiaoquId,
+                  );
+                  console.log("[MapPanel] 小区ID类型:", typeof xiaoquId);
+                } catch (lotErr) {
+                  console.error("[MapPanel] 获取停车场详情失败:", lotErr);
+                }
+              } else {
+                console.warn("[MapPanel] 区域详情中没有找到 lotId");
+              }
+            } catch (err) {
+              console.error("[MapPanel] 获取区域详情失败:", err);
+            }
+          } else {
+            console.warn("[MapPanel] areaId 无效，跳过获取区域详情:", areaId);
+          }
         }
 
         console.log("[MapPanel] 最终获取到的小区ID:", xiaoquId);
@@ -2818,22 +3666,66 @@ export default {
           xiaoquId, // 传递小区ID
         };
 
-        // 保存摄像头图标的经纬度坐标（从 clickData 获取）
-        const lng = clickData?.lng || clickData?.lnglat?.[0];
-        const lat = clickData?.lat || clickData?.lnglat?.[1];
+        // 保存摄像头图标的经纬度坐标（优先从 attributes 获取，其次从 clickData 获取）
+        const lngRaw =
+          attributes.X ||
+          attributes.x ||
+          attributes.lng ||
+          attributes.longitude ||
+          attributes.pointX ||
+          attributes.POINTX ||
+          clickData?.lng ||
+          clickData?.lnglat?.[0] ||
+          clickData?.pointX ||
+          clickData?.POINTX;
+        const latRaw =
+          attributes.Y ||
+          attributes.y ||
+          attributes.lat ||
+          attributes.latitude ||
+          attributes.pointY ||
+          attributes.POINTY ||
+          clickData?.lat ||
+          clickData?.lnglat?.[1] ||
+          clickData?.pointY ||
+          clickData?.POINTY;
 
-        if (lng && lat) {
-          scatterCameraPopupAnchorCoord.value = [lng, lat];
-          console.log("[MapPanel] 保存摄像头锚点坐标:", [lng, lat]);
+        const lng = Number(lngRaw);
+        const lat = Number(latRaw);
+
+        // 提取点击的像素坐标
+        const pixelX = clickData?.pixelX ?? clickData?.x;
+        const pixelY = clickData?.pixelY ?? clickData?.y;
+
+        console.log("[MapPanel] 尝试获取坐标 - attributes:", attributes);
+        console.log("[MapPanel] 提取的经纬度 - lng:", lng, "lat:", lat);
+        console.log(
+          "[MapPanel] 提取的像素坐标 - pixelX:",
+          pixelX,
+          "pixelY:",
+          pixelY,
+        );
+
+        if (Number.isFinite(lng) && Number.isFinite(lat)) {
+          // 使用地图原生弹窗显示摄像头监控，传递像素坐标
+          showCameraPopupOnMapNative(
+            lng,
+            lat,
+            selectedScatterData.value,
+            pixelX,
+            pixelY,
+          );
+          console.log("[MapPanel] 使用地图原生弹窗显示摄像头，坐标:", [
+            lng,
+            lat,
+          ]);
+        } else {
+          console.warn(
+            "[MapPanel] 无法获取摄像头坐标，attributes 和 clickData 中都没有找到经纬度信息",
+          );
         }
 
-        // 显示摄像头弹窗
-        showScatterCameraPopup.value = true;
-
-        // 使用经纬度坐标计算弹窗位置（这样弹窗会跟随地图移动）
-        updateScatterCameraPopupPosition();
-
-        console.log("[MapPanel] 显示散点摄像头弹窗，锚点坐标:", scatterCameraPopupAnchorCoord.value, "屏幕位置:", scatterCameraPopupPosition.value);
+        console.log("[MapPanel] 显示散点摄像头弹窗完成");
 
         return;
       }
@@ -2896,6 +3788,12 @@ export default {
     const handleMessage = (e) => {
       const data = e.data || {};
 
+      // 处理相机弹窗日志
+      if (data.type === "camera-popup-log") {
+        console.log(data.msg);
+        return;
+      }
+
       if (data.type === "parkingEnterClick") {
         // 来自地图 iframe 内弹窗的进入停车场点击事件
         enterCommunity();
@@ -2903,6 +3801,60 @@ export default {
       }
 
       const method = data.method;
+
+      // 处理坐标转换回调（需要在 mapReady 检查之前处理）
+      if (method === "xyToPixelCallback") {
+        if (data && data.data && showScatterCameraPopup.value) {
+          const pixel = data.data; // 应该是 {x: 像素X, y: 像素Y} 格式
+
+          if (
+            pixel &&
+            typeof pixel.x === "number" &&
+            typeof pixel.y === "number"
+          ) {
+            const popupHeight = 320; // 与CSS中定义的高度一致
+            const popupWidth = 350;
+            const iconHeight = 40;
+            const offset = 10;
+
+            // 获取地图容器与面板尺寸
+            const mapContainer = document.getElementById("myiframe");
+            const panelContainer = document.querySelector(".map-panel");
+
+            if (mapContainer && panelContainer) {
+              const mapRect = mapContainer.getBoundingClientRect();
+              const panelRect = panelContainer.getBoundingClientRect();
+
+              // 计算弹窗相对于 map-panel 的位置（绝对定位）
+              const offsetLeft = mapRect.left - panelRect.left;
+              const offsetTop = mapRect.top - panelRect.top;
+
+              // 弹窗应该在图标上方，水平居中
+              let popupX = offsetLeft + pixel.x - popupWidth / 2;
+              let popupY =
+                offsetTop + pixel.y - iconHeight / 2 - popupHeight - offset;
+
+              // 边界检查 - 保证弹窗在可视区域内
+              const margin = 10;
+              if (popupX < margin) popupX = margin;
+              if (popupX + popupWidth > panelRect.width - margin) {
+                popupX = panelRect.width - popupWidth - margin;
+              }
+              // 如果弹窗超出上边界，改为显示在图标下方
+              if (popupY < margin) {
+                popupY = offsetTop + pixel.y + iconHeight / 2 + offset;
+              }
+              // 保证弹窗不超出下边界
+              if (popupY + popupHeight > panelRect.height - margin) {
+                popupY = panelRect.height - popupHeight - margin;
+              }
+
+              scatterCameraPopupPosition.value = { x: popupX, y: popupY };
+            }
+          }
+        }
+        return;
+      }
 
       if (method === "sceneloadCallback") {
         mapSceneLoaded = true;
@@ -2930,89 +3882,411 @@ export default {
           console.log("获取地图当前缩放级数", data);
           break;
         }
-        case "mapMousemoveCallback": {
+        case "mapClickCallback": {
+          // 处理地图点击事件，检测是否点击了停车区域
           try {
             const payload = (data && data.data) || data || {};
-            const layers = payload.layers || payload.hoverLayers || [];
-
-            const moveData = payload.moveData || {};
-            const pos = moveData.position || {};
+            const layers = payload.layers || payload.clickLayers || [];
+            const clickData = payload.clickData || {};
+            const pos = clickData.position || {};
             const lng = Number(pos.lng);
             const lat = Number(pos.lat);
 
-            let hoveredLayerId = null;
+            // 获取点击位置的像素坐标
+            const pixel = clickData.pixel || {};
+            const pixelX = pixel.x;
+            const pixelY = pixel.y;
+
+            // 检查是否点击了停车区域图层 / 车位图层
+            let clickedAreaId = null;
+            let clickedSpaceId = null;
             if (Array.isArray(layers)) {
               for (const layer of layers) {
                 const layerIdRaw =
                   layer && (layer.layerid || layer.layerId || layer.layerID);
-                const featureIdRaw =
-                  layer &&
-                  (layer.lineid ||
-                    layer.lineId ||
-                    layer.featureId ||
-                    layer.featureid ||
-                    layer.id);
-
                 const layerId =
                   layerIdRaw === undefined || layerIdRaw === null
                     ? null
                     : String(layerIdRaw);
-                const featureId =
-                  featureIdRaw === undefined || featureIdRaw === null
-                    ? null
-                    : String(featureIdRaw);
 
-                if (
-                  layerId &&
-                  layerId !== "basemap" &&
-                  hoverLayerIdSet.has(layerId)
-                ) {
-                  const isCzyLayer = czyLayerIdSet.has(layerId);
-                  if (isCzyLayer && featureId && czySpaceIdSet.has(featureId)) {
-                    hoveredLayerId = featureId;
-                  } else {
-                    hoveredLayerId = layerId;
-                  }
-                  break;
+                // 车位图层：记录车位ID
+                if (layerId && czyLayerIdSet.has(layerId)) {
+                  const attributes = layer.attributes || {};
+                  clickedSpaceId =
+                    attributes.lineId ||
+                    attributes.name ||
+                    attributes.id ||
+                    clickedSpaceId;
                 }
 
-                if (featureId && czySpaceIdSet.has(featureId)) {
-                  hoveredLayerId = featureId;
-                  break;
+                // 停车区域图层：记录区域ID
+                if (
+                  layerId &&
+                  layerId.startsWith(PARKING_AREA_LAYER_ID + "_")
+                ) {
+                  clickedAreaId = layerId.replace(
+                    PARKING_AREA_LAYER_ID + "_",
+                    "",
+                  );
                 }
               }
             }
 
-            if (!hoveredLayerId) {
-              closeHoverPopupIfNeeded(WAYZMap);
-              break;
+            // 点击车位：显示车位弹窗（不影响区域弹窗）
+            if (clickedSpaceId && isInParkingLot.value) {
+              if (spaceHoverTimer) {
+                clearTimeout(spaceHoverTimer);
+                spaceHoverTimer = null;
+              }
+
+              let spaceInfo = null;
+              if (Array.isArray(czySpacesRawData)) {
+                spaceInfo = czySpacesRawData.find(
+                  (space) =>
+                    space &&
+                    (String(space.id || space.psId || space.spaceId || "") ===
+                      String(clickedSpaceId) ||
+                      String(space.psCode || space.code || "") ===
+                        String(clickedSpaceId)),
+                );
+              }
+
+              if (spaceInfo) {
+                const occupyStatus = spaceInfo.psOccupyStatus;
+                let statusText = "未知";
+                let statusClass = "status-unknown";
+
+                if (occupyStatus === 0) {
+                  statusText = "空闲";
+                  statusClass = "status-free";
+                } else if (occupyStatus === 1) {
+                  statusText = "占用";
+                  statusClass = "status-occupied";
+                }
+
+                selectedSpaceData.value = {
+                  spaceId: clickedSpaceId,
+                  spaceCode:
+                    spaceInfo.psCode || spaceInfo.code || clickedSpaceId,
+                  statusText: statusText,
+                  statusClass: statusClass,
+                  occupyStatus: occupyStatus,
+                };
+
+                if (typeof pixelX === "number" && typeof pixelY === "number") {
+                  const mapContainer = document.getElementById("myiframe");
+                  const panelContainer = document.querySelector(".map-panel");
+
+                  if (mapContainer && panelContainer) {
+                    const mapRect = mapContainer.getBoundingClientRect();
+                    const panelRect = panelContainer.getBoundingClientRect();
+
+                    const offsetLeft = mapRect.left - panelRect.left;
+                    const offsetTop = mapRect.top - panelRect.top;
+
+                    spaceHoverPopupPosition.value = {
+                      x: offsetLeft + pixelX + 10,
+                      y: offsetTop + pixelY - 10,
+                    };
+                  }
+                }
+
+                showSpaceHoverPopup.value = true;
+                console.log("[MapPanel] 点击车位:", selectedSpaceData.value);
+              }
+            } else {
+              showSpaceHoverPopup.value = false;
             }
 
-            if (lastHoverLayerId === hoveredLayerId) {
-              break;
-            }
+            if (clickedAreaId && Array.isArray(lastParkingAreas)) {
+              // 查找对应的区域数据
+              const areaData = lastParkingAreas.find(
+                (area) => area.id === clickedAreaId,
+              );
+              if (areaData && areaData.fullData) {
+                const area = areaData.fullData;
 
-            if (lastHoverLayerId !== null) {
-              WAYZMap.closePopup();
-            }
+                // 获取统计数据（优先级：统计数据 > 区域本身字段）
+                const stats = lastAreaSpaceStats[clickedAreaId];
+                let totalSpaces, availableSpaces, occupiedSpaces;
 
-            lastHoverLayerId = hoveredLayerId;
+                if (stats) {
+                  totalSpaces = stats.totalSpaces || 0;
+                  occupiedSpaces = stats.occupiedSpaces || 0;
+                  availableSpaces = stats.freeSpaces || 0;
+                } else {
+                  // 降级方案：使用区域本身的数据
+                  totalSpaces =
+                    area.aSpacecount ||
+                    area.totalSpaces ||
+                    area.parkingSpaceNum ||
+                    0;
+                  occupiedSpaces =
+                    area.aUsedcount ||
+                    area.occupiedSpaces ||
+                    area.occupyNum ||
+                    0;
+                  availableSpaces =
+                    area.aFreecount || totalSpaces - occupiedSpaces;
+                }
 
-            if (Number.isFinite(lng) && Number.isFinite(lat)) {
-              WAYZMap.showPopup([
-                {
-                  x: lng,
-                  y: lat,
-                  content:
-                    "<div style='padding:6px 10px;background:#1f2937;color:#fff;border-radius:4px;font-size:12px;white-space:nowrap'>" +
-                    getHoverDisplayId(hoveredLayerId) +
-                    "</div>",
-                  id: HOVER_POPUP_ID,
-                },
-              ]);
+                const occupancyRate =
+                  totalSpaces > 0
+                    ? ((occupiedSpaces / totalSpaces) * 100).toFixed(1) + "%"
+                    : "0%";
+
+                // 设置弹窗数据
+                selectedAreaData.value = {
+                  areaId: area.id || area.areaId,
+                  areaName: area.areaName || "停车区域",
+                  totalSpaces: totalSpaces,
+                  availableSpaces: availableSpaces,
+                  occupiedSpaces: occupiedSpaces,
+                  occupancyRate: occupancyRate,
+                };
+
+                // 计算弹窗位置（使用像素坐标）
+                if (typeof pixelX === "number" && typeof pixelY === "number") {
+                  const mapContainer = document.getElementById("myiframe");
+                  const panelContainer = document.querySelector(".map-panel");
+
+                  if (mapContainer && panelContainer) {
+                    const mapRect = mapContainer.getBoundingClientRect();
+                    const panelRect = panelContainer.getBoundingClientRect();
+
+                    // 计算弹窗相对于 map-panel 的位置
+                    const offsetLeft = mapRect.left - panelRect.left;
+                    const offsetTop = mapRect.top - panelRect.top;
+
+                    // 弹窗位置设置在点击位置
+                    areaPopupPosition.value = {
+                      x: offsetLeft + pixelX,
+                      y: offsetTop + pixelY,
+                    };
+                  }
+                }
+
+                // 显示弹窗
+                showAreaPopup.value = true;
+
+                console.log("[MapPanel] 点击停车区域:", selectedAreaData.value);
+              }
+            } else {
+              // 点击了其他地方，关闭弹窗
+              showAreaPopup.value = false;
             }
           } catch (err) {
-            console.error("mapMousemoveCallback 处理出错:", err);
+            console.error("mapClickCallback 处理出错:", err);
+          }
+          break;
+        }
+        case "mapHoverCallback": {
+          // 处理地图悬浮事件，检测是否悬浮在车位上
+          try {
+            const payload = (data && data.data) || data || {};
+            const layers = payload.layers || payload.hoverLayers || [];
+            const hoverData = payload.hoverData || payload.clickData || {};
+            const pos = hoverData.position || {};
+            const lng = Number(pos.lng);
+            const lat = Number(pos.lat);
+
+            // 获取悬浮位置的像素坐标
+            const pixel = hoverData.pixel || {};
+            const pixelX = pixel.x;
+            const pixelY = pixel.y;
+
+            // ========== 添加详细调试日志 ==========
+            console.log(
+              "[MapPanel] ========== mapHoverCallback 触发 ==========",
+            );
+            console.log(
+              "[MapPanel] 是否在停车场内 (isInParkingLot):",
+              isInParkingLot.value,
+            );
+            console.log("[MapPanel] 当前停车场ID:", currentParkingLotId.value);
+            console.log("[MapPanel] 悬浮图层数量:", layers.length);
+            console.log("[MapPanel] 悬浮图层列表:", layers);
+            console.log(
+              "[MapPanel] 车位图层ID集合 (czyLayerIdSet):",
+              Array.from(czyLayerIdSet),
+            );
+            console.log(
+              "[MapPanel] 停车区域图层ID列表 (parkingAreaLayerIds):",
+              parkingAreaLayerIds,
+            );
+            // ==========================================
+
+            // 检查是否悬浮在停车区域图层上
+            let hoveredOnParkingArea = false;
+            let hoveredSpaceId = null;
+
+            if (Array.isArray(layers)) {
+              for (const layer of layers) {
+                const layerIdRaw =
+                  layer && (layer.layerid || layer.layerId || layer.layerID);
+                const layerId =
+                  layerIdRaw === undefined || layerIdRaw === null
+                    ? null
+                    : String(layerIdRaw);
+
+                // ========== 添加详细调试日志 ==========
+                console.log("[MapPanel] 检查图层:", {
+                  layerId: layerId,
+                  是否是车位图层: layerId && czyLayerIdSet.has(layerId),
+                  是否是停车区域图层:
+                    layerId && layerId.startsWith("parking_area_"),
+                  图层完整数据: layer,
+                });
+                // ==========================================
+
+                // 检查是否是车位图层
+                if (layerId && czyLayerIdSet.has(layerId)) {
+                  // 提取车位ID
+                  const attributes = layer.attributes || {};
+                  hoveredSpaceId =
+                    attributes.lineId || attributes.name || attributes.id;
+                  console.log(
+                    "[MapPanel] ✓ 检测到车位图层，车位ID:",
+                    hoveredSpaceId,
+                  );
+                  break;
+                }
+
+                // 检查是否是停车区域图层（停车场多边形图层）
+                if (layerId && layerId.startsWith("parking_area_")) {
+                  hoveredOnParkingArea = true;
+                  console.log("[MapPanel] ✓ 检测到停车区域图层:", layerId);
+                }
+              }
+            }
+
+            // ========== 添加汇总日志 ==========
+            console.log("[MapPanel] 悬浮检测结果:", {
+              悬浮在停车区域: hoveredOnParkingArea,
+              悬浮在车位: !!hoveredSpaceId,
+              车位ID: hoveredSpaceId,
+              图层优先级已提升: spaceLayerPriorityBoosted,
+            });
+            console.log(
+              "[MapPanel] ==========================================",
+            );
+            // ==========================================
+
+            // 如果悬浮在停车区域上且在停车场内，启动2秒定时器提升车位图层优先级
+            if (
+              hoveredOnParkingArea &&
+              isInParkingLot.value &&
+              !spaceLayerPriorityBoosted
+            ) {
+              if (!areaHoverTimer) {
+                areaHoverTimer = setTimeout(() => {
+                  // 提升车位图层优先级
+                  const WAYZMap = window.WAYZMapInstance;
+                  if (WAYZMap && typeof WAYZMap.setLayerIndex === "function") {
+                    // 将所有车位图层移到最上层
+                    czyLayerIdSet.forEach((layerId) => {
+                      try {
+                        WAYZMap.setLayerIndex(layerId, 9999);
+                      } catch (e) {
+                        console.warn("设置图层优先级失败:", layerId, e);
+                      }
+                    });
+                    spaceLayerPriorityBoosted = true;
+                    console.log("[MapPanel] 车位图层优先级已提升");
+                  }
+                }, 2000); // 2秒延迟
+              }
+            } else if (!hoveredOnParkingArea) {
+              // 离开停车区域，清除定时器
+              if (areaHoverTimer) {
+                clearTimeout(areaHoverTimer);
+                areaHoverTimer = null;
+              }
+            }
+
+            // 如果悬浮在车位上
+            if (hoveredSpaceId && isInParkingLot.value) {
+              // 清除之前的定时器
+              if (spaceHoverTimer) {
+                clearTimeout(spaceHoverTimer);
+              }
+
+              // 设置0.5秒延迟
+              spaceHoverTimer = setTimeout(() => {
+                // 查找车位数据
+                let spaceInfo = null;
+                if (Array.isArray(czySpacesRawData)) {
+                  spaceInfo = czySpacesRawData.find(
+                    (space) =>
+                      space &&
+                      (String(space.id || space.psId || space.spaceId || "") ===
+                        String(hoveredSpaceId) ||
+                        String(space.psCode || space.code || "") ===
+                          String(hoveredSpaceId)),
+                  );
+                }
+
+                if (spaceInfo) {
+                  // 设置弹窗数据
+                  const occupyStatus = spaceInfo.psOccupyStatus;
+                  let statusText = "未知";
+                  let statusClass = "status-unknown";
+
+                  if (occupyStatus === 0) {
+                    statusText = "空闲";
+                    statusClass = "status-free";
+                  } else if (occupyStatus === 1) {
+                    statusText = "占用";
+                    statusClass = "status-occupied";
+                  }
+
+                  selectedSpaceData.value = {
+                    spaceId: hoveredSpaceId,
+                    spaceCode:
+                      spaceInfo.psCode || spaceInfo.code || hoveredSpaceId,
+                    statusText: statusText,
+                    statusClass: statusClass,
+                    occupyStatus: occupyStatus,
+                  };
+
+                  // 计算弹窗位置
+                  if (
+                    typeof pixelX === "number" &&
+                    typeof pixelY === "number"
+                  ) {
+                    const mapContainer = document.getElementById("myiframe");
+                    const panelContainer = document.querySelector(".map-panel");
+
+                    if (mapContainer && panelContainer) {
+                      const mapRect = mapContainer.getBoundingClientRect();
+                      const panelRect = panelContainer.getBoundingClientRect();
+
+                      const offsetLeft = mapRect.left - panelRect.left;
+                      const offsetTop = mapRect.top - panelRect.top;
+
+                      // 弹窗显示在鼠标位置上方
+                      spaceHoverPopupPosition.value = {
+                        x: offsetLeft + pixelX,
+                        y: offsetTop + pixelY - 10,
+                      };
+                    }
+                  }
+
+                  // 显示弹窗
+                  showSpaceHoverPopup.value = true;
+                  console.log("[MapPanel] 悬浮车位:", selectedSpaceData.value);
+                }
+              }, 500); // 0.5秒延迟
+            } else {
+              // 没有悬浮在车位上，清除定时器并关闭弹窗
+              if (spaceHoverTimer) {
+                clearTimeout(spaceHoverTimer);
+                spaceHoverTimer = null;
+              }
+              showSpaceHoverPopup.value = false;
+            }
+          } catch (err) {
+            console.error("mapHoverCallback 处理出错:", err);
           }
           break;
         }
@@ -3036,18 +4310,22 @@ export default {
           console.log("屏幕像素转坐标", data);
           break;
         }
-        case "xyToPixelCallback": {
-          // 不再需要处理屏幕坐标转换
+        case "mapZoomCallback": {
+          // 地图缩放时，地图原生弹窗会自动跟随，无需手动更新
           break;
         }
-        case "mapZoomCallback": {
-          // 地图缩放时更新摄像头弹窗位置
-          updateScatterCameraPopupPosition();
+        case "mapMoveCallback": {
+          // 地图拖动过程中，地图原生弹窗会自动跟随，无需手动更新
           break;
         }
         case "mapMoveEndCallback": {
-          // 地图拖动结束时更新摄像头弹窗位置
-          updateScatterCameraPopupPosition();
+          // 地图拖动结束时，地图原生弹窗会自动跟随，无需手动更新
+          break;
+        }
+        case "closeCameraPopup": {
+          // 关闭摄像头弹窗
+          console.log("[MapPanel] 收到关闭摄像头弹窗消息");
+          closeScatterCameraPopup();
           break;
         }
         case "mapDrawDoneCallback": {
@@ -3074,10 +4352,103 @@ export default {
     onMounted(() => {
       console.log("[MapPanel] onMounted");
 
+      // 不在这里加载播放器脚本，改为延迟加载（只在点击摄像头时才加载）
+
       // 绑定全局回调，供地图弹窗中的HTML调用
       window.parkingEnterClick = () => {
         console.log("[MapPanel] 进入小区停车场被点击");
         enterCommunity();
+      };
+
+      // 绑定摄像头点击回调
+      window.scatterCameraClick = (data) => {
+        console.log("[MapPanel] 摄像头点击事件触发", data);
+
+        // 解析数据
+        const cameraData = typeof data === "string" ? JSON.parse(data) : data;
+
+        // 保存选中的摄像头数据
+        selectedScatterData.value = {
+          areaId: cameraData.areaId || cameraData.id,
+          areaName: cameraData.areaName || cameraData.name || "摄像头",
+          xiaoquId: cameraData.xiaoquId || cameraData.communityId,
+          lng: cameraData.lng || cameraData.longitude,
+          lat: cameraData.lat || cameraData.latitude,
+        };
+
+        console.log(
+          "[MapPanel] 🔍 selectedScatterData 设置为:",
+          selectedScatterData.value,
+        );
+
+        // 保存锚点坐标
+        if (cameraData.lng && cameraData.lat) {
+          scatterCameraPopupAnchorCoord.value = [
+            cameraData.lng,
+            cameraData.lat,
+          ];
+          console.log(
+            "[MapPanel] 🔍 锚点坐标:",
+            scatterCameraPopupAnchorCoord.value,
+          );
+        }
+
+        // 设置一个默认的初始位置（屏幕中央偏右）
+        const panelContainer = document.querySelector(".map-panel");
+        if (panelContainer) {
+          const panelRect = panelContainer.getBoundingClientRect();
+          scatterCameraPopupPosition.value = {
+            x: panelRect.width / 2 + 100,
+            y: panelRect.height / 2 - 160,
+          };
+          console.log("[MapPanel] 🔍 面板尺寸:", panelRect);
+          console.log(
+            "[MapPanel] 🔍 弹窗初始位置:",
+            scatterCameraPopupPosition.value,
+          );
+        } else {
+          console.warn("[MapPanel] ⚠️ 找不到 .map-panel 容器");
+        }
+
+        // 显示摄像头弹窗
+        console.log(
+          "[MapPanel] 🔍 设置 showScatterCameraPopup = true (之前:",
+          showScatterCameraPopup.value,
+          ")",
+        );
+        showScatterCameraPopup.value = true;
+        console.log(
+          "[MapPanel] 🔍 showScatterCameraPopup 已设置为:",
+          showScatterCameraPopup.value,
+        );
+
+        // 使用 nextTick 确保状态更新后再更新弹窗位置到正确的坐标
+        nextTick(() => {
+          console.log("[MapPanel] 🔍 nextTick 执行，准备更新弹窗位置");
+          updateScatterCameraPopupPosition();
+
+          // 检查弹窗 DOM 是否存在
+          setTimeout(() => {
+            const popupElement = document.querySelector(
+              ".scatter-camera-popup",
+            );
+            if (popupElement) {
+              console.log("[MapPanel] ✅ 弹窗 DOM 已渲染:", popupElement);
+              console.log(
+                "[MapPanel] 🔍 弹窗样式:",
+                window.getComputedStyle(popupElement),
+              );
+            } else {
+              console.error("[MapPanel] ❌ 弹窗 DOM 未找到！");
+            }
+          }, 100);
+        });
+
+        console.log("[MapPanel] 摄像头弹窗已显示", selectedScatterData.value);
+        console.log(
+          "[MapPanel] 弹窗初始位置:",
+          scatterCameraPopupPosition.value,
+        );
       };
 
       window.addEventListener("message", handleMessage, false);
@@ -3135,9 +4506,6 @@ export default {
     onUnmounted(() => {
       console.log("[MapPanel] onUnmounted");
       try {
-        closeHoverPopupIfNeeded(window.WAYZMapInstance);
-      } catch (e) {}
-      try {
         if (sceneReadyFallbackTimer) {
           clearTimeout(sceneReadyFallbackTimer);
           sceneReadyFallbackTimer = null;
@@ -3158,6 +4526,7 @@ export default {
       czyDrawSeq += 1;
       window.removeEventListener("message", handleMessage);
       window.parkingEnterClick = null;
+      window.scatterCameraClick = null;
     });
 
     return {
@@ -3169,6 +4538,9 @@ export default {
       scatterCameraPopupStyle,
       closeScatterCameraPopup,
       isInParkingLot,
+      showAreaPopup,
+      selectedAreaData,
+      areaPopupStyle,
     };
   },
 };
@@ -3191,65 +4563,188 @@ iframe {
   pointer-events: auto; /* iframe 可以交互 */
 }
 
+/* 隐藏地图默认的黑色弹窗/提示 */
+:deep(#myiframe) {
+  filter: none;
+}
+
+/* 如果黑色图标是通过 pointer-events 或 cursor 显示的，禁用它 */
+:deep(.wayz-popup),
+:deep(.wayz-hover),
+:deep(.wayz-tooltip),
+:deep([class*="popup"]):not(.scatter-camera-popup):not(.area-info-popup),
+:deep([class*="hover"]),
+:deep([class*="tooltip"]) {
+  display: none !important;
+}
+
+/* 停车区域信息弹窗 */
+.area-info-popup {
+  position: absolute;
+  width: 200px;
+  background-image: url("../assets/images/845714bedb96724f1d7468e2a5d7f873.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  border: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 10001;
+  pointer-events: auto;
+  transform: translate(-50%, -100%);
+  margin-top: -10px;
+}
+
+.area-popup-content {
+  padding: 20px 15px 15px 15px;
+  color: white;
+  font-family: "Microsoft YaHei", Arial, sans-serif;
+}
+
+.area-popup-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.area-popup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.area-popup-info .info-item {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.area-popup-info .info-label {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+}
+
+.area-popup-info .info-value {
+  color: #ffffff;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+/* 车位悬浮弹窗样式 */
+.space-hover-popup {
+  position: absolute;
+  width: 220px;
+  background-image: url("../assets/images/86d6e90006e8a492757e505825975504.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  border: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  z-index: 10002;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  margin-top: -10px;
+}
+
+.space-popup-content {
+  padding: 20px 15px 15px 15px;
+  color: white;
+  font-family: "Microsoft YaHei", Arial, sans-serif;
+}
+
+.space-popup-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.space-popup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.space-popup-info .info-row {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.space-popup-info .info-label {
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+}
+
+.space-popup-info .info-value {
+  color: #ffffff;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+.space-popup-info .status-free {
+  color: #40e0d0;
+}
+
+.space-popup-info .status-occupied {
+  color: #ff6b6b;
+}
+
+.space-popup-info .status-unknown {
+  color: #ffd700;
+}
+
 .scatter-camera-popup {
-  position: fixed;
-  min-width: 500px;
-  max-width: 600px;
-  height: 500px;
-  background: rgba(36, 92, 139, 0.95);
-  border: 2px solid #1e83ba;
-  border-radius: 8px;
+  position: absolute;
+  min-width: 350px;
+  max-width: 400px;
+  width: 350px;
+  height: 320px;
+  background-image: url("../assets/images/340ae8fcfc8a6ca7f0285d6d2d38d520.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  border: none;
+  border-radius: 0;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
-  z-index: 1000;
+  z-index: 10000;
   color: white;
   font-family: "Microsoft YaHei", Arial, sans-serif;
   pointer-events: auto;
   overflow: hidden;
-}
-
-.popup-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  background: linear-gradient(90deg, #1e83ba 0%, #3cdace 50%, #1e83ba 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  flex-shrink: 0;
-}
-
-.popup-header h3 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: #ffffff;
+  padding: 25px 15px 15px 15px;
 }
 
 .close-btn {
-  padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 4px;
   color: white;
-  font-size: 16px;
+  font-size: 20px;
   font-weight: bold;
   cursor: pointer;
   transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
 }
 
 .close-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.popup-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  background: rgba(255, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .info-section {
@@ -3280,24 +4775,6 @@ iframe {
   text-align: right;
   word-break: break-all;
   flex: 1;
-}
-
-/* 滚动条美化 */
-.popup-content::-webkit-scrollbar {
-  width: 8px;
-}
-
-.popup-content::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.popup-content::-webkit-scrollbar-thumb {
-  background: rgba(62, 184, 214, 0.5);
-  border-radius: 4px;
-}
-
-.popup-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(62, 184, 214, 0.8);
 }
 
 /* 车位状态图例 */

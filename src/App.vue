@@ -51,10 +51,7 @@
 
           <div class="center-area">
             <!-- 默认显示筛选框，不显示行政区下钻 -->
-            <Filter
-              v-if="!parkingDetail"
-              @search="handleDeptSearch"
-            />
+            <Filter v-if="!parkingDetail" @search="handleDeptSearch" />
             <Filter
               v-else
               :parkingDetail="parkingDetail"
@@ -67,7 +64,10 @@
             />
           </div>
 
-          <RightPanel :selected-dept-id="selectedDeptId" />
+          <RightPanel
+            :selected-dept-id="selectedDeptId"
+            :parking-detail="parkingDetail"
+          />
         </div>
       </div>
     </div>
@@ -118,7 +118,7 @@ export default {
 
     const handleMapLoaded = () => {
       isMapLoaded.value = true;
-      console.log('地图加载完成，显示行政区下钻组件');
+      console.log("地图加载完成，显示行政区下钻组件");
     };
 
     const handleEnterCommunity = (detail) => {
@@ -197,7 +197,7 @@ export default {
     };
 
     const handleAreaChange = (val) => {
-      console.log('行政区下钻选择:', val);
+      console.log("行政区下钻选择:", val);
       // 这里可以根据选中的区域进行相应的处理
       // 例如：通知地图组件高亮显示选中的区域
     };
@@ -261,7 +261,6 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
 }
 
 :deep(.map-panel.map-top) {
@@ -338,6 +337,10 @@ header {
 
 .center-area > * {
   pointer-events: auto;
+}
+
+:deep(.filter-container) {
+  pointer-events: none;
 }
 
 .center-top {
